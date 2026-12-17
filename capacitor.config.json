@@ -1,0 +1,8 @@
+{
+  "appId": "app.forja.treino",
+  "appName": "Forja",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#1c1c1f"
+  }
+}

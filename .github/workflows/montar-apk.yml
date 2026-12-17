@@ -1,0 +1,93 @@
+# Monta o aplicativo Android (forja.apk) a cada push na branch main
+# e publica numa Release do GitHub (tag v1.0.<número da execução>).
+# ATENÇÃO: não renomeie este arquivo. O número da execução (que vira o versionCode
+# do Android) é contado por workflow; renomear faria a contagem voltar para 1 e
+# as versões novas não instalariam por cima da atual.
+name: Montar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: montar-apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Conferir os segredos da assinatura
+        env:
+          B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for v in B64 SP KA KP; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Faltam os segredos da assinatura no GitHub (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Veja o arquivo SEGREDOS-PARA-O-GITHUB.txt."
+              exit 1
+            fi
+          done
+          echo "$B64" | base64 -d > "$RUNNER_TEMP/forja-release.keystore"
+
+      - name: Instalar dependências e preparar o app (www/ e android/)
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Aceitar licenças do Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Montar o APK assinado
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+          KEYSTORE_FILE: ${{ runner.temp }}/forja-release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Conferir a assinatura e renomear para forja.apk
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::APK não encontrado (talvez sem assinatura)"; ls -R android/app/build/outputs || true; exit 1; }
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK"
+          cp "$APK" forja.apk
+          ls -l forja.apk
+
+      - name: Publicar a Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Forja 1.0.${{ github.run_number }}
+          body: |
+            Aplicativo Forja para Android (versão 1.0.${{ github.run_number }}).
+            Instale por cima da versão anterior: os treinos ficam guardados.
+          files: forja.apk
+          make_latest: true

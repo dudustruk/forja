@@ -487,11 +487,14 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.16.3';
+const VERSAO='2026.12.16.4';
+// Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
+const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
 let pedidoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e;if(rota==='ajustes')instalar()});
 window.addEventListener('appinstalled',()=>{pedidoInstalar=null;toast('Forja instalado no celular');if(rota==='ajustes')instalar()});
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage?.persist?.()}catch(e){}});
+if(!NATIVO&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage?.persist?.()}catch(e){}});
 const INC_PADRAO={'Máquina':5,'Halteres':2,'Polia':2.5,'Barra':2.5,'Barra W':2.5,'Kettlebell':4,'Peso corporal':2.5,'Outro':2.5};
 const r2=x=>Math.round(x*100)/100;
 const kgS=v=>v?String(r2(v)).replace('.',','):'';
@@ -853,8 +856,8 @@ function relogio(){
 }
 setInterval(relogio,1000);
 // manter tela ligada
-let wl=null;
-async function tela(on){try{if(on&&S.cfg.tela&&!wl&&navigator.wakeLock&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if((!on||!S.cfg.tela)&&wl){await wl.release();wl=null}}catch(e){}}
+let wl=null,kaNat=false;
+async function tela(on){try{if(NATIVO){const ka=PL('KeepAwake');if(!ka)return;const q=!!(on&&S.cfg.tela);if(q&&!kaNat){await ka.keepAwake();kaNat=true}else if(!q&&kaNat){await ka.allowSleep();kaNat=false}return}if(on&&S.cfg.tela&&!wl&&navigator.wakeLock&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if((!on||!S.cfg.tela)&&wl){await wl.release();wl=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tela(!!S.atual)});
 // descanso
 let rest=null;
@@ -865,11 +868,13 @@ function descanso(s,info){
   const draw=()=>{const r=Math.max(0,Math.round((rest.fim-Date.now())/1000));const f=Math.min(1,r/rest.tot);
     $('#restbox').innerHTML=`<div class="rest ${r?'':'end'}" role="status"><div class="ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="rgb(255 255 255/.14)" stroke-width="6"/><circle cx="32" cy="32" r="28" fill="none" stroke="${r?'#ff4d1a':'#fff'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg><b>${mmss(r)}</b></div><div class="info">${r?'Descanso':'Descanso acabou'}<strong>${esc(rest.info||'')}</strong></div><button class="btn sm" data-a="r15m" aria-label="Menos 15 segundos">−15</button><button class="btn sm" data-a="r15" aria-label="Mais 15 segundos">+15</button><button class="btn sm" data-a="rpula">${r?'Pular':'Ok'}</button></div>`;
     if(r>0&&r<=10&&!rest.b10&&rest.tot>10){rest.b10=true;if(S.cfg.som)bip(1)}
-    if(!r&&!rest.fim0){rest.fim0=true;if(S.cfg.som)bip(2);if(S.cfg.vib)try{navigator.vibrate?.([200,100,200])}catch(e){}}
+    if(!r&&!rest.fim0){rest.fim0=true;if(S.cfg.som)bip(2);if(S.cfg.vib)vibrar()}
     if(!r&&Date.now()-rest.fim>20000)fimDescanso()};
   draw();rest.t=setInterval(draw,500);
 }
 let actx=null;
+// vibração do fim do descanso: no aplicativo usa o motor nativo (3 vibrações); na web, navigator.vibrate
+function vibrar(){try{if(NATIVO){const h=PL('Haptics');if(!h)return;[0,300,600].forEach(t=>setTimeout(()=>{try{Promise.resolve(h.vibrate({duration:200})).catch(()=>{})}catch(e){}},t));return}navigator.vibrate?.([200,100,200])}catch(e){}}
 function bip(n=2){try{if(!actx)return;[0,.25].slice(0,n).forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.22,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.4);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.4)})}catch(e){}}
 function concluir(){
   const a=S.atual;
@@ -1015,7 +1020,7 @@ function vAjustes(){
     <p class="row" style="gap:8px;margin:0 0 12px"><span class="dot ${online?'on':''}"></span>${online?'Sincronizado na sua conta: o que você registra no celular aparece no computador.':'Salvo só neste aparelho no momento.'}</p>
     <p class="mut" style="font-size:14px;margin:0 0 8px">${S.sessoes.length} treinos · ${S.medidas.length} medidas · ${S.custom.filter(c=>!c.arquivado).length} exercícios seus</p>
     <p style="font-size:14px;font-weight:600;margin:0 0 12px">${txtBackup()}</p>
-    <div class="row"><button class="btn alt" data-a="exportar">${ICON.dl} Fazer backup</button><label class="btn ghost" for="imp" style="cursor:pointer">${ICON.ul} Restaurar backup</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
+    <div class="row"><button class="btn alt" data-a="exportar">${ICON.dl} Fazer backup</button><label class="btn ghost" for="imp" style="cursor:pointer">${ICON.ul} Restaurar backup</label><input type="file" id="imp" ${NATIVO?'':'accept="application/json,.json"'} hidden></div>
     <div id="inst" style="margin-top:16px"></div>
    </section>
   </div>
@@ -1031,7 +1036,7 @@ function vAjustes(){
 }
 async function instalar(){
   const box=$('#inst');if(!box)return;
-  const inst=matchMedia('(display-mode: standalone)').matches;
+  const inst=NATIVO||matchMedia('(display-mode: standalone)').matches;
   box.innerHTML=inst?`<p class="mut" style="font-size:14px;margin:0">${ICON.pc} Você está usando o Forja instalado. Versão ${VERSAO}.</p>`
    :pedidoInstalar?`<button class="btn hot" data-a="instpwa">${ICON.dl} Instalar o Forja neste aparelho</button><p class="mut" style="font-size:13px;margin:8px 0 0">Vira um app com ícone próprio. Versão ${VERSAO}.</p>`
    :`<p class="mut" style="font-size:14px;margin:0">${ICON.pc} No celular, abra o endereço do Forja no Chrome e toque em "Instalar app" no menu (⋮). Versão ${VERSAO}.</p>`;
@@ -1044,8 +1049,19 @@ function diasBackup(){const u=S.cfg.ultimoBackup;if(!u)return null;const n=Math.
 function txtBackup(){const n=diasBackup();return n==null?'Você ainda não fez backup':'Último backup: '+(n===0?'hoje':n===1?'há 1 dia':'há '+n+' dias')}
 function backupFeito(){S.cfg.ultimoBackup=hoje();salvarPerfil();if(rota==='inicio'||rota==='ajustes')render()}
 function dadosBackup(){const sem=x=>x.map(({pend,...r})=>r);return JSON.stringify({app:'forja',versao:2,data:hoje(),ficha:S.ficha?(({pend,...r})=>r)(S.ficha):null,meta:S.meta,custom:S.custom,cfg:S.cfg,atual:S.atual||null,sessoes:sem(S.sessoes),medidas:sem(S.medidas)})}
+// backup dentro do aplicativo: salva em Documents e abre o menu de compartilhar do Android
+async function exportarNativo(txt,fn){
+  const fs=PL('Filesystem'),sh=PL('Share');if(!fs)return false;
+  let uri=null,doc=false;
+  try{const r=await fs.writeFile({path:fn,data:txt,directory:'DOCUMENTS',encoding:'utf8'});uri=r.uri;doc=true}catch(e){}
+  if(!uri){try{const r=await fs.writeFile({path:fn,data:txt,directory:'CACHE',encoding:'utf8'});uri=r.uri}catch(e){return false}}
+  backupFeito();
+  toast(doc?'Backup salvo em Documents: '+fn:'Backup pronto. Escolha para onde enviar.');
+  try{await sh?.share({title:'Backup do Forja',text:'Backup do Forja de '+fmtD(hoje()),files:[uri],dialogTitle:'Enviar backup'})}catch(e){}
+  return true}
 async function exportar(){
   const txt=dadosBackup(),fn=`forja-backup-${hoje()}.json`;
+  if(NATIVO){try{if(await exportarNativo(txt,fn))return}catch(e){}}
   try{const dl=await window.claude?.use?.('downloads');if(dl){await dl.save({filename:fn,data:txt});backupFeito();toast('Backup salvo');return}}catch(e){}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.append(a);a.click();a.remove();if(!window.claude){backupFeito();toast('Backup salvo na pasta de downloads');return}}catch(e){}
   try{await navigator.clipboard.writeText(txt);backupFeito();toast('Backup copiado. Cole num arquivo de texto para guardar.')}catch(e){toast('Não foi possível salvar o backup aqui')}
