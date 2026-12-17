@@ -10,6 +10,11 @@
     "LocalNotifications": {
       "smallIcon": "ic_stat_forja",
       "iconColor": "#090909"
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
+      "style": "LIGHT"
     }
   }
 }

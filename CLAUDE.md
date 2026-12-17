@@ -1,11 +1,13 @@
 # Forja: app pessoal de treino de academia
 
+> Este repositório é **público** (o GitHub Pages grátis exige). Por isso nada pessoal entra aqui: onde aparece `SEU-USUARIO` vale o usuário do GitHub do dono. Nenhum dado do dono (nome, foto, pesos, medidas, treinos) pode ir para o repositório; quem instala o app começa limpo.
+
 App web de uso pessoal do dono deste PC: ficha de treino, registro de séries e cargas, biblioteca de exercícios com fotos e evolução. O dono é leigo em programação e usa Windows. Explique tudo em português simples, sem jargão.
 
 ## Como abrir
 - **No PC:** dê dois cliques em `index.html`. Não tem instalação nem build: é HTML, CSS e JavaScript puro.
-- **No celular (Android), versão web:** o app fica publicado em https://dudustruk.github.io/forja/ (GitHub Pages, repositório `dudustruk/forja`, branch `main`, raiz). O dono instalou pelo Chrome ("Instalar app"). Os treinos dele ficam só no celular, no `localStorage` desse endereço.
-- **No celular (Android), aplicativo de verdade (.apk):** é o mesmo app embrulhado com o Capacitor (appId `app.forja.treino`). Vira a versão principal. Link fixo para baixar: https://github.com/dudustruk/forja/releases/latest/download/forja.apk. **Os treinos do aplicativo ficam separados dos da versão web** (o aplicativo guarda os dados no endereço interno `https://localhost`). Para levar os treinos da web para o aplicativo: Fazer backup na web e Restaurar backup no aplicativo.
+- **No celular (Android), versão web:** o app fica publicado em https://SEU-USUARIO.github.io/forja/ (GitHub Pages, repositório `SEU-USUARIO/forja`, branch `main`, raiz). O dono instalou pelo Chrome ("Instalar app"). Os treinos dele ficam só no celular, no `localStorage` desse endereço.
+- **No celular (Android), aplicativo de verdade (.apk):** é o mesmo app embrulhado com o Capacitor (appId `app.forja.treino`). Vira a versão principal. Link fixo para baixar: https://github.com/SEU-USUARIO/forja/releases/latest/download/forja.apk. **Os treinos do aplicativo ficam separados dos da versão web** (o aplicativo guarda os dados no endereço interno `https://localhost`). Para levar os treinos da web para o aplicativo: Fazer backup na web e Restaurar backup no aplicativo.
 
 ## Arquivos
 - `index.html`: o app inteiro (estilos, telas e lógica).
@@ -25,12 +27,12 @@ App web de uso pessoal do dono deste PC: ficha de treino, registro de séries e 
 
 ## Como sai uma versão nova do aplicativo (.apk)
 1. Edite o app normalmente nos arquivos da raiz (`index.html` etc.). Aumente `VERSAO` no `index.html`.
-2. Envie tudo para `dudustruk/forja`, branch `main`. Isso atualiza **o site (1 a 2 minutos)** e **dispara a montagem do .apk** (uns 5 a 10 minutos). Veja o andamento na aba Actions do repositório.
+2. Envie tudo para `SEU-USUARIO/forja`, branch `main`. Isso atualiza **o site (1 a 2 minutos)** e **dispara a montagem do .apk** (uns 5 a 10 minutos). Veja o andamento na aba Actions do repositório.
 3. Quando terminar, aparece uma Release nova (tag `v1.0.<número da execução>`) com o arquivo `forja.apk`. O número da execução vira o `versionCode`, então sempre sobe e dá para instalar por cima sem perder os treinos.
 4. No celular, baixe o `forja.apk` pelo link fixo acima e instale por cima do que já está instalado.
 Testar o app localmente (precisa do Node 24): `npm install`, `npm run sync` (copia o app para o projeto Android). Montar o .apk exige o Android SDK; normalmente deixe isso para o GitHub Actions.
 
-**A keystore (chave de assinatura) NUNCA vai para o repositório.** Ela e as senhas estão em `C:\Users\struck\Projetos\forja-chave\` e, no GitHub, nos Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. O `.gitignore` bloqueia `*.keystore`, `*.jks` e `keystore.properties`. **Se o dono perder a keystore, as próximas versões não instalam por cima da atual.** Não mude o `appId` (`app.forja.treino`) pelo mesmo motivo.
+**A keystore (chave de assinatura) NUNCA vai para o repositório.** Ela e as senhas estão em `uma pasta `forja-chave` fora do projeto, no PC do dono` e, no GitHub, nos Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. O `.gitignore` bloqueia `*.keystore`, `*.jks` e `keystore.properties`. **Se o dono perder a keystore, as próximas versões não instalam por cima da atual.** Não mude o `appId` (`app.forja.treino`) pelo mesmo motivo.
 
 ## Dentro do aplicativo (código nativo)
 O `index.html` detecta o aplicativo com `NATIVO` (`window.Capacitor.isNativePlatform()`) e usa os plugins por `PL('Nome')` (sem empacotador). Só quando `NATIVO` for verdadeiro:
@@ -48,7 +50,7 @@ Na versão web tudo continua como era. Links externos (YouTube) abrem no navegad
 ## Como publicar uma melhoria no celular (versão web)
 1. Aumente `VERSAO` no `index.html` (formato `AAAA.MM.DD`, ou `AAAA.MM.DD.2` se houver mais de uma no mesmo dia). Ela aparece em Ferramentas e ajustes, para o dono conferir que a atualização chegou.
 2. Se mudar `sw.js`, fotos, ícones ou fontes, troque também o nome `CACHE` no `sw.js` (por exemplo, `forja-v1` para `forja-v2`).
-3. Envie todos os arquivos para o repositório `dudustruk/forja`, branch `main`, sem apagar nada que já existe lá. O site atualiza em 1 ou 2 minutos.
+3. Envie todos os arquivos para o repositório `SEU-USUARIO/forja`, branch `main`, sem apagar nada que já existe lá. O site atualiza em 1 ou 2 minutos.
 4. No celular, basta abrir o app com internet. Se não aparecer na primeira vez, fechar e abrir de novo.
 Nunca mude o endereço do site nem o nome do repositório: os dados do celular ficam presos a esse endereço e sumiriam do app.
 
@@ -77,6 +79,24 @@ Nunca mude o endereço do site nem o nome do repositório: os dados do celular f
 - Menu de baixo (celular): o item ativo ganha uma pílula de superfície (56×32 px) atrás do ícone, com peso 600. O botão Treinar do meio ganha um anel de 2 px (a 3 px de distância) quando a tela é Treinar; no computador o mesmo anel aparece no botão Treinar do menu lateral.
 - O contorno do menu só aparece para quem usa o teclado (classe `teclado` no `<html>`, ligada ao apertar Tab/setas e desligada ao tocar).
 - Não escreva textos que só explicam como usar a tela ou dizem o óbvio. Fique com informação real (números, metas, estado), avisos importantes e a ajuda do "?".
+
+## Primeira abertura (configuração do Perfil)
+- O app **não tem conta, login, senha nem servidor**. Tudo fica só no celular. Na tela se chama "Perfil", nunca "conta".
+- Aparece **só quando o app está totalmente vazio**: sem ficha, sem treinos, sem registros do Corpo, sem medidas, sem exercícios próprios, sem treino em andamento, sem `nome` no `cfg` e sem `S.cfg.onboardOk`. Quem já tem dados não vê nada e `S.cfg.onboardOk=true` é marcado em silêncio (`verificarOnb()`).
+- 4 telas em tela cheia (`#onb`, `abrirOnb()`/`renderOnb()`), pontos de passo, "Continuar" 52 px, "Pular" e "Voltar" de 44 px (voltar mantém o digitado; "Pular" avança um passo): 1 Boas-vindas ("Começar", "Já tenho um backup" usa o `importar()`), 2 Perfil (nome, foto opcional pela mesma `trocarFoto()` de Ajustes, peso atual 30–300, altura 100–250), 3 Objetivo (`massa`, `gordura` ou `recomp`; meta de proteína sugerida = 1,6 g/kg arredondada de 5 em 5, 130 sem peso), 4 Treino ("Usar o programa sugerido", "Montar o meu", "Começar vazio"). Não pergunta idade nem sexo.
+- Grava só em `S.cfg`: `nome`, `foto`, `altura`, `objetivo`, `metaProt`, `onboardOk` (sem chaves novas no `localStorage`; entram no backup; backup antigo sem esses campos restaura normalmente). O peso digitado vira o primeiro registro de `forja.corpo` com a data **local** (`hoje()`).
+- Pulando o passo 4, o Início mostra o cartão "Seu programa" com "Usar este programa" (`cartaoPrograma()`), sem foto.
+- Ajustes > Perfil: Nome, Foto, Altura, Meta de proteína, Meta de calorias, Objetivo e "Refazer configuração inicial" (`abrirOnb('refazer')`: só os passos Perfil e Objetivo, já preenchidos; não apaga nada nem mexe na ficha). A antiga seção "Metas do corpo" foi unida ao Perfil.
+
+## Margens do Android (barra de cima e de baixo)
+- O app desenha por baixo das barras do sistema (Android 15). `capacitor.config.json` usa `plugins.SystemBars.insetsHandling:"css"` (confirmado no Capacitor 9.2 em `node_modules/@capacitor/core/system-bars.md`), que cria `--safe-area-inset-top/bottom`. No `:root`, `--sa-t` e `--sa-b` usam essas variáveis com `env(safe-area-inset-*)` de reserva. **Use sempre `--sa-t`/`--sa-b`, nunca `env()` direto.**
+- Duas faixas fixas (`body::before` e `body::after`, z-index 25, fundo `var(--bg)`) cobrem as áreas das barras, para o conteúdo não passar por trás do relógio nem da barra de gestos.
+- A cor dos ícones da barra de status (relógio, bateria, sinal) segue a **Aparência do app**, não o tema do Android: `barras()` roda ao abrir, ao voltar para o app (`visibilitychange`) e a cada troca de tema; `style:"LIGHT"` no config é o padrão do plugin (ícones escuros).
+
+## Início (resumo das regras atuais)
+- Cabeçalho: foto/inicial/ícone, "Olá, {primeiro nome}" (o nome inteiro fica em Ajustes) e a data por extenso. A linha acima do treino diz só "Próximo treino".
+- Os 4 blocos (Peso, Semana, Proteína, Cintura) têm a mesma estrutura e altura (140 px). Sem dado: Proteína mostra "0 / 130 g" com a barra; Cintura mostra "Sem medida" e o selo preto "Medir"; Peso sem variação mostra "Registrar hoje". Não há mais o pontinho preto.
+- Atalhos: quatro botões separados em uma linha (Ficha, Histórico, Medidas, Anilhas), ícone em cima e nome embaixo, mínimo 56 px de altura.
 
 ## Regras
 1. **Não perder dados.** Os dados ficam no `localStorage` com as chaves `forja.ficha`, `forja.sessoes`, `forja.medidas`, `forja.meta`, `forja.atual`, `forja.custom`, `forja.cfg` e `forja.corpo`. Não renomeie essas chaves nem os campos já existentes. Se precisar mudar o formato, converta os dados antigos ao carregar.
