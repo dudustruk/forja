@@ -335,6 +335,7 @@ body.resting main{padding-bottom:calc(252px + var(--sa-b))!important}
 .rest .btn{background:var(--rbtn);color:#fff;padding:0 12px;min-height:44px;border:0;border-radius:12px;font-size:14px}
 .rest .btn:last-child{background:#fff;color:#090909}
 .rest.fim{padding:14px 12px 12px;flex-wrap:wrap;gap:10px}.rest.fim .info{flex:1 0 100%;padding:0 6px}.rest.fim .info strong{font-size:17px;font-weight:600}.rest.fim .btn{flex:1}.rest.fim .btn.big{flex:2}
+.rest.fim .info{order:1}.rest.fim [data-a=cardio]{order:2;flex:1 0 100%}.rest.fim [data-a=compnao]{order:3}.rest.fim [data-a=concluir]{order:4}
 .rest.fim .btn.big{min-height:52px;padding:0 18px;font-size:16px;font-weight:600;border-radius:14px}
 .cp-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}.cp-in .btn{grid-column:1/-1;width:100%;margin-top:6px}
 .cp-metas{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -343,6 +344,22 @@ body::before,body::after{content:"";position:fixed;left:0;right:0;z-index:25;bac
 body::before{top:0;height:var(--sa-t)}body::after{bottom:0;height:var(--sa-b)}
 /* ===== água, folha de baixo ===== */
 .gr>.tl:last-child:nth-child(odd){grid-column:1/-1}
+.cd-bar{width:100%;align-self:end;margin-bottom:6px}.cd-bar i{width:100%;transform-origin:left;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.fl-p{max-height:min(calc(100dvh - var(--sa-t) - 24px),calc(100% - 8px))}
+.cd-vel{margin:0 0 16px}.cd-vel .ag-big span{display:inline-block;transform-origin:left bottom}.cd-vel .ag-big span.pulse{animation:cdPulse .15s ease-out}@keyframes cdPulse{0%{transform:scale(1)}50%{transform:scale(1.07)}100%{transform:scale(1)}}
+.cd-in .field{min-width:0}.cd-in .field input{min-height:48px}.cd-est{margin:8px 0 4px;min-height:20px;font-size:13px;color:var(--mut)}
+.cd-mb{margin:0 0 8px;padding-left:0;justify-content:flex-start}.cd-mais{margin:0 0 12px;opacity:0;transition:opacity .2s ease}.cd-mais[hidden]{display:none}.cd-mais.on{opacity:1}
+.cd-save{margin-top:8px}
+.cd-snack{position:fixed;left:50%;bottom:calc(90px + var(--sa-b));transform:translate(-50%,16px);width:min(540px,calc(100% - 24px));z-index:130;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s cubic-bezier(.2,.8,.2,1)}
+.cd-snack.on{opacity:1;transform:translate(-50%,0)}body.resting .cd-snack{bottom:calc(272px + var(--sa-b))}
+.cd-sn{pointer-events:auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--tbg);color:var(--tfg);border-radius:14px;padding:0 6px 0 18px;min-height:52px;font-size:15px;font-weight:500}
+.cd-un{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;color:var(--tfg);font-weight:600;text-decoration:underline}
+.cd-selo.pop{animation:agPop .55s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:901px){.cd-snack{bottom:24px;left:calc(50% + 124px)}}
+.cd-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cd-tres>div{display:grid;gap:2px;align-content:start}.cd-tres b{font-size:24px;font-weight:400;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.cd-tres small{font-size:12px;color:var(--mut)}
+.cd-rec{display:flex;flex-wrap:wrap;gap:8px}
+.cd-it{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line)}.cd-it:first-child{border-top:0}
+.cd-ed{flex:1;min-width:0;min-height:56px;text-align:left;display:grid;gap:2px;align-content:center;padding:8px 0}.cd-ed span{font-size:13px;color:var(--mut)}
 .ag-bar{width:100%;align-self:end;margin-bottom:6px}.ag-bar i{width:100%;transform-origin:left;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .folha{position:fixed;inset:0;z-index:120}
 .fl-bg{position:absolute;inset:0;background:rgb(0 0 0/.5);opacity:0;transition:opacity .5s cubic-bezier(.2,.8,.2,1)}
@@ -600,7 +617,47 @@ function agHorarios(c,agora,totalHoje,metaMl){
   return out}
 const agFmtL=ml=>ml<=0?'0':(ml/1000).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2});
 window.FORJA_AGUA={agHorarios,agTotal,agSerie,agMedia7,agLimpa,agFmtL,agJanela,agMeta,agGar,agInt};
-const S={ficha:lsGet('ficha',null),sessoes:lsGet('sessoes',[]),medidas:lsGet('medidas',[]),corpo:corpoLimpo(lsGet('corpo',[])),agua:agLimpa(lsGet('agua',[])),atual:lsGet('atual',null),meta:lsGet('meta',null),custom:lsGet('custom',[]),cfg:{som:true,vib:true,tela:true,barra:20,tema:'claro',metaProt:130,metaKcal:null,metaAgua:2500,garrafa:700,aguaAviso:true,aguaIni:'08:00',aguaFim:'20:00',aguaInt:120,...lsGet('cfg',{})}};
+
+// ===== cardio: contas puras (sem tela; expostas em window.FORJA_CARDIO só para testes) =====
+const CD_TIPOS=['esteira','bicicleta','outro'],CD_NOME={esteira:'Esteira',bicicleta:'Bicicleta',outro:'Outro'};
+// lê um número (vírgula ou ponto) dentro dos limites: null = vazio, undefined = inválido
+const cdLer=(v,mn,mx,c)=>{if(v==null||(typeof v==='string'&&v.trim()===''))return null;let n;if(typeof v==='number')n=v;else{const s=v.trim();if(!/^\d+([.,]\d+)?$/.test(s))return undefined;n=+s.replace(',','.')}
+  if(!isFinite(n)||n<mn||n>mx)return undefined;const f=10**c;return Math.round(n*f)/f};
+const cdVel=(min,km)=>min>0&&km>0?km/(min/60):null;
+const cdFmtVel=v=>v==null?'—':(Math.round(v*10)/10).toFixed(1).replace('.',',');
+const cdPeso=corpo=>{let b=null;(corpo||[]).forEach(r=>{const p=num(r&&r.peso);if(p>0&&(!b||r.d>=b.d))b={d:r.d,p}});return b?b.p:null};
+// estimativa (só informação): caminhada até 7 km/h, corrida acima; precisa de peso, tempo e km
+const cdEst=(min,km,incl,peso)=>{const v=cdVel(min,km);if(v==null||!(peso>0))return null;
+  const S_=v*1000/60,G=(incl||0)/100,vo2=v<=7?0.1*S_+1.8*S_*G+3.5:0.2*S_+0.9*S_*G+3.5;
+  return Math.round(vo2*peso/1000*5*min)};
+// monta o registro; o peso é o mais recente NESTA hora e a estimativa fica guardada (kcalEst), sem recalcular depois
+function cdMontar(c,o){
+  const tipo=CD_TIPOS.includes(c.tipo)?c.tipo:'esteira';
+  const min=cdLer(c.min,1,600,1);if(!min)return{erro:'O tempo deve ficar entre 1 e 600 min',campo:'min'};
+  const km=cdLer(c.km,0,200,2);if(km===undefined)return{erro:'Os km devem ficar entre 0 e 200',campo:'km'};
+  const kcal=cdLer(c.kcal,0,5000,0);if(kcal===undefined)return{erro:'As calorias devem ficar entre 0 e 5000',campo:'kcal'};
+  const incl=cdLer(c.incl,0,30,1);if(incl===undefined)return{erro:'A inclinação deve ficar entre 0 e 30%',campo:'incl'};
+  const a=o.antigo;let est=null;
+  if(kcal==null&&tipo==='esteira'){
+    if(a&&a.kcal==null&&a.tipo===tipo&&a.min===min&&a.km===km&&a.incl===incl&&a.kcalEst!==undefined)est=a.kcalEst;
+    else est=cdEst(min,km,incl,o.peso)}
+  return{reg:{d:o.d,h:o.h,tipo,min,km,kcal,incl,kcalEst:est}}}
+const cdLimpa=l=>(Array.isArray(l)?l:[]).map(r=>{if(!r||typeof r!=='object'||!dataOk(r.d)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.h)))return null;
+  const min=cdLer(r.min,1,600,1);if(!min)return null;const q=(x,mx,c)=>{const v=cdLer(x,0,mx,c);return v===undefined?null:v};
+  return{d:r.d,h:r.h,tipo:CD_TIPOS.includes(r.tipo)?r.tipo:'outro',min,km:q(r.km,200,2),kcal:q(r.kcal,5000,0),incl:q(r.incl,30,1),kcalEst:q(r.kcalEst,5000,0)}}).filter(Boolean);
+const cdSem=d=>{const n=dnum(d);return n-((n+3)%7)};            // número do dia da segunda-feira da semana de d
+const r1=x=>Math.round(x*10)/10;
+const cdSemMin=(l,d)=>{const w=cdSem(d);let s=0;l.forEach(r=>{if(cdSem(r.d)===w)s+=r.min});return r1(s)};
+const cdSemanas=(l,hj,n)=>{const w0=cdSem(hj),o=[];for(let i=n-1;i>=0;i--)o.push({ini:dstr(w0-7*i),min:0});
+  l.forEach(r=>{const i=(w0-cdSem(r.d))/7;if(i>=0&&i<n)o[n-1-i].min+=r.min});o.forEach(x=>x.min=r1(x.min));return o};
+const cdResumo=(l,hj)=>{const w=cdSem(hj),o={min:0,km:0,kcal:0,nKcal:0,est:0,nEst:0,n:0};
+  l.forEach(x=>{if(cdSem(x.d)!==w)return;o.n++;o.min+=x.min;o.km+=x.km||0;if(x.kcal!=null){o.kcal+=x.kcal;o.nKcal++}else if(x.kcalEst!=null){o.est+=x.kcalEst;o.nEst++}});
+  o.min=r1(o.min);o.km=Math.round(o.km*100)/100;return o};
+const cdOrdem=l=>l.map((r,i)=>({r,i})).sort((a,b)=>(b.r.d+b.r.h).localeCompare(a.r.d+a.r.h));
+const cdVelSerie=(l,tipo,n)=>l.filter(r=>r.tipo===tipo&&r.km>0).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)).slice(-n).map(r=>({d:r.d,h:r.h,v:cdVel(r.min,r.km)}));
+const cdRecordes=l=>{let km=null,vel=null,lon=null;l.forEach(r=>{if(r.km>0&&(!km||r.km>km.v))km={v:r.km,r};const v=cdVel(r.min,r.km);if(v!=null&&(!vel||v>vel.v))vel={v,r};if(!lon||r.min>lon.v)lon={v:r.min,r}});return{km,vel,lon}};
+window.FORJA_CARDIO={cdLer,cdVel,cdFmtVel,cdPeso,cdEst,cdMontar,cdLimpa,cdSem,cdSemMin,cdSemanas,cdResumo,cdOrdem,cdVelSerie,cdRecordes};
+const S={ficha:lsGet('ficha',null),sessoes:lsGet('sessoes',[]),medidas:lsGet('medidas',[]),corpo:corpoLimpo(lsGet('corpo',[])),agua:agLimpa(lsGet('agua',[])),cardio:cdLimpa(lsGet('cardio',[])),atual:lsGet('atual',null),meta:lsGet('meta',null),custom:lsGet('custom',[]),cfg:{som:true,vib:true,tela:true,barra:20,tema:'claro',metaProt:130,metaKcal:null,metaAgua:2500,garrafa:700,aguaAviso:true,aguaIni:'08:00',aguaFim:'20:00',aguaInt:120,metaCardio:150,cardioTipo:'esteira',...lsGet('cfg',{})}};
 let db=null,base='',online=false;
 function registrar(){
   const TODOS=[...BASE,...S.custom.map(c=>({m:[c.g],s:[],st:[],er:[],tip:'',l:'Personalizado',img:'',en:c.n,sr:'3x10',...c,custom:true}))];
@@ -628,7 +685,7 @@ async function conectar(){
     registrar();persistLocal();window.forjaTema?.(temaAtual());setSync('Sincronizado na sua conta',true);render();
   }catch(e){setSync('Salvo neste aparelho (sem conexão)')}
 }
-function persistLocal(){lsSet('ficha',S.ficha);lsSet('sessoes',S.sessoes);lsSet('medidas',S.medidas);lsSet('corpo',S.corpo);lsSet('agua',S.agua);lsSet('meta',S.meta);lsSet('custom',S.custom);lsSet('cfg',S.cfg)}
+function persistLocal(){lsSet('ficha',S.ficha);lsSet('sessoes',S.sessoes);lsSet('medidas',S.medidas);lsSet('corpo',S.corpo);lsSet('agua',S.agua);lsSet('cardio',S.cardio);lsSet('meta',S.meta);lsSet('custom',S.custom);lsSet('cfg',S.cfg)}
 async function salvarPerfil(){
   if(S.ficha)S.ficha.pend=true;persistLocal();
   if(!db)return;
@@ -720,7 +777,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.17.9';
+const VERSAO='2026.12.17.10';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -1137,7 +1194,7 @@ const todoFeito=()=>!!S.atual&&S.atual.itens.length>0&&S.atual.itens.every(i=>i.
 function completo(){const box=$('#restbox');if(!box)return;
   if(!todoFeito())compFechado=false;
   const on=rota==='treino'&&todoFeito()&&!compFechado&&!rest;
-  if(on){box.innerHTML=`<div class="rest fim" role="status"><div class="info"><strong>Treino completo!</strong></div><button class="btn sm" data-a="compnao">Ainda não</button><button class="btn big" data-a="concluir">Concluir treino</button></div>`;document.body.classList.add('resting');compOn=true}
+  if(on){box.innerHTML=`<div class="rest fim" role="status"><div class="info"><strong>Treino completo!</strong></div><button class="btn sm" data-a="compnao">Ainda não</button><button class="btn sm" data-a="cardio">Registrar cardio</button><button class="btn big" data-a="concluir">Concluir treino</button></div>`;document.body.classList.add('resting');compOn=true}
   else if(compOn){compOn=false;if(!rest){box.innerHTML='';document.body.classList.remove('resting')}}}
 
 // ===== fim do descanso com a tela bloqueada (só no aplicativo): notificação agendada pelo Android =====
@@ -1210,7 +1267,7 @@ function concluir(){
   <div class="prc"><div><span>Duração</span><b>${sess.dur} min</b></div><div><span>Séries</span><b>${itens.reduce((s,i)=>s+i.series.filter(work).length,0)}</b></div><div><span>Volume</span><b>${fmtN(vol)} kg</b></div></div>
   ${vant?`<p style="margin:0 0 12px">${vol>=vant?`<b class="acc">+${fmtN((vol/vant-1)*100)}%</b> de volume em relação ao último treino ${esc(sess.diaNome)}.`:`${fmtN((1-vol/vant)*100)}% menos volume que no último treino ${esc(sess.diaNome)}.`}</p>`:''}
   ${prs.length?`<h3 style="margin:8px 0 8px">Novos recordes</h3>${prs.map(p=>`<div class="prl"><span class="ic">${ICON.trophy}</span><b style="font-size:15px">${esc(EXM[p.ex]?.n||p.ex)}</b><span>${esc(p.s.kg)} kg × ${esc(p.s.reps)}</span></div>`).join('')}`:''}
-  <p class="mut">${mud?'Cargas, ajustes e anotações atualizados na sua ficha para a próxima vez.':'Seu histórico foi atualizado.'}</p><button class="btn hot wide" data-a="fechar">Fechar</button>`);
+  <p class="mut">${mud?'Cargas, ajustes e anotações atualizados na sua ficha para a próxima vez.':'Seu histórico foi atualizado.'}</p><button class="btn ghost wide" data-a="cardio" style="margin-bottom:8px">Registrar cardio</button><button class="btn hot wide" data-a="fechar">Fechar</button>`);
 }
 
 // ===== gráfico =====
@@ -1394,6 +1451,7 @@ function gradeInicio(qt,meta){
    <button class="tl" data-a="gocorpo" data-r="hoje"><span class="tl-l">Proteína</span><span class="tl-n">${fmtN(hr&&hr.prot!=null?hr.prot:0)}<small>/ ${fmtN(mp)} g</small></span><div class="bar"><i style="width:${Math.min(100,(hr?.prot||0)/mp*100)}%"></i></div></button>
    <button class="tl" data-a="agua"><span class="tl-l">Água</span><span class="tl-n"><span class="ag-tn">${agFmtL(agTotal(S.agua,h))}</span><small>/ ${agFmtL(agMeta(S.cfg))} L</small></span><div class="bar ag-bar"><i style="transform:scaleX(0)" data-to="${Math.min(1,agTotal(S.agua,h)/agMeta(S.cfg)).toFixed(4)}"></i></div></button>
    <button class="tl" data-a="gocorpo" data-r="med"><span class="tl-l">Cintura</span>${ci.u?`<span class="tl-n">${fmtN(num(ci.u.cintura))}<small>cm</small></span>`:'<span class="tl-n vz">Sem medida</span>'}${cintS}</button>
+   <button class="tl" data-a="cardio"><span class="tl-l">Cardio</span><span class="tl-n"><span class="cd-tn">${fmtN(cdSemMin(S.cardio,h))}</span><small>/ ${cdMeta()} min</small></span><div class="bar cd-bar"><i style="transform:scaleX(0)" data-to="${Math.min(1,cdSemMin(S.cardio,h)/cdMeta()).toFixed(4)}"></i></div></button>
   </div>${(setTimeout(aguaBarra,40),'')}`}
 
 // ===== Água: folha de baixo reutilizável, registro, avisos =====
@@ -1423,7 +1481,7 @@ function aguaDepois(){aguaSync();aguaTile()}
 function aguaAdd(ml){const n=Math.round(ml);if(!(n>0&&n<=5000))return false;const d=new Date();S.agua.push({d:hoje(d),h:agHora(d),ml:n});lsSet('agua',S.agua);aguaDepois();return true}
 function aguaDesfaz(){const k=aguaUlt();if(k<0)return false;S.agua.splice(k,1);lsSet('agua',S.agua);aguaDepois();return true}
 function aguaApaga(i){if(i<0||i>=S.agua.length)return;S.agua.splice(i,1);lsSet('agua',S.agua);aguaDepois()}
-function aguaBarra(){document.querySelectorAll('.ag-bar i[data-to]').forEach(i=>{i.style.transform=`scaleX(${i.dataset.to})`})}
+function aguaBarra(){document.querySelectorAll('.ag-bar i[data-to],.cd-bar i[data-to]').forEach(i=>{i.style.transform=`scaleX(${i.dataset.to})`})}
 function aguaTile(){
   const tot=agTotal(S.agua,hoje()),meta=agMeta(S.cfg);
   document.querySelectorAll('.tl .ag-tn').forEach(e=>{e.textContent=agFmtL(tot)});
@@ -1497,6 +1555,126 @@ async function painelAgua(){const el=$('#ag-st'),bt=$('#ag-bt');if(!el)return;co
   el.textContent=f.length?'Falta: '+f.join(' e '):'Tudo certo'+(st.dnd?' · Não perturbe ligado agora':'');
   bt.innerHTML=f.length?'<button class="btn sm hot" data-a="liberar">Liberar</button>':''}
 
+// ===== Cardio: folha, registro, Início e Evolução =====
+let cdF=null,cdU=null,cdSnackT=null,cdVT=null;
+function cdMeta(){const m=S.cfg.metaCardio;return m>=30&&m<=600?m:150}
+function cdTipoPadrao(){return CD_TIPOS.includes(S.cfg.cardioTipo)?S.cfg.cardioTipo:'esteira'}
+function cdOntem(){const d=new Date();d.setDate(d.getDate()-1);return hoje(d)}
+function cdTile(de){
+  const tot=cdSemMin(S.cardio,hoje()),meta=cdMeta();
+  document.querySelectorAll('.tl .cd-tn').forEach(e=>{if(de!=null)contar(e,de,tot,600,v=>fmtN(r1(v)));else e.textContent=fmtN(tot)});
+  document.querySelectorAll('.tl .cd-bar i').forEach(i=>{i.dataset.to=Math.min(1,tot/meta).toFixed(4);i.style.transform=`scaleX(${i.dataset.to})`});
+  document.querySelectorAll('.tl[data-a=cardio] small').forEach(e=>{e.textContent='/ '+meta+' min'});
+}
+function cdDepois(de){if(rota==='inicio')cdTile(de);else if(rota==='evolucao'&&evoTab==='cardio')vEvo()}
+function cdFormHtml(){
+  const f=cdF,ed=f.idx!=null?S.cardio[f.idx]:null,v=x=>x==null?'':esc(tx(x));
+  return`<div class="seg cd-tipos" role="group" aria-label="Tipo" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 0 16px">${CD_TIPOS.map(k=>`<button data-a="cdtipo" data-k="${k}" aria-pressed="${f.tipo===k}">${CD_NOME[k]}</button>`).join('')}</div>
+  <div class="cd-vel"><span class="tl-l">Velocidade média</span><div class="ag-big"><span id="cd-v">—</span><small>km/h</small></div></div>
+  <div class="cp-in cd-in"><label class="field">Tempo (min)<input id="cd-min" inputmode="decimal" autocomplete="off" value="${v(ed?.min)}"></label>
+   <label class="field">Km<input id="cd-km" inputmode="decimal" autocomplete="off" value="${v(ed?.km)}"></label>
+   <label class="field">Calorias (kcal)<input id="cd-kcal" inputmode="decimal" autocomplete="off" value="${v(ed?.kcal)}"></label></div>
+  <p class="cd-est" id="cd-est"></p>
+  <button class="btn sm ghost cd-mb" data-a="cdmais" aria-expanded="${f.mais}">Mais detalhes</button>
+  <div class="cd-mais${f.mais?' on':''}" id="cd-mais" ${f.mais?'':'hidden'}><div class="cp-in cp-metas"><label class="field">Inclinação (%)<input id="cd-incl" inputmode="decimal" autocomplete="off" value="${v(ed?.incl)}"></label>
+   <div class="field"><span>Dia</span><div class="seg" role="group" aria-label="Dia" style="margin-top:0;grid-template-columns:repeat(${f.dia==='outro'?3:2},minmax(0,1fr))">${[['hoje','Hoje'],['ontem','Ontem'],...(f.dia==='outro'?[['outro',esc(fmtD(ed.d))]]:[])].map(([k,l])=>`<button data-a="cddia" data-k="${k}" aria-pressed="${f.dia===k}">${l}</button>`).join('')}</div></div></div></div>
+  <button class="btn hot wide cd-save" data-a="cdsalvar">${ed?'Salvar alterações':'Salvar cardio'}</button>`}
+function cdAtualiza(pulso){
+  const g=id=>document.getElementById(id);if(!cdF||!g('cd-v'))return;
+  const min=cdLer(g('cd-min').value,1,600,1),km=cdLer(g('cd-km').value,0,200,2),el=g('cd-v'),novo=cdFmtVel(cdVel(min,km));
+  if(el.textContent!==novo){el.textContent=novo;if(pulso&&!REDUZ()){el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}}
+  const peso=cdPeso(S.corpo),incl=cdLer(g('cd-incl').value,0,30,1),est=g('cd-kcal').value.trim()===''&&cdF.tipo==='esteira'&&min&&km>0&&peso?cdEst(min,km,incl||0,peso):null;
+  g('cd-est').textContent=est!=null?'Estimativa: ~'+fmtN(est)+' kcal':'';
+}
+function cdTipo(k){if(!cdF||!CD_TIPOS.includes(k))return;cdF.tipo=k;document.querySelectorAll('.cd-tipos [data-k]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.k===k)));cdAtualiza(false)}
+function cdDia(k){if(!cdF)return;cdF.dia=k;document.querySelectorAll('[data-a=cddia]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.k===k)))}
+function cdMais(){
+  const box=document.getElementById('cd-mais');if(!box||!cdF)return;cdF.mais=!cdF.mais;
+  document.querySelector('.cd-mb')?.setAttribute('aria-expanded',String(cdF.mais));
+  if(cdF.mais){box.hidden=false;void box.offsetWidth;requestAnimationFrame(()=>box.classList.add('on'))}
+  else{box.classList.remove('on');if(REDUZ())box.hidden=true;else setTimeout(()=>{if(cdF&&!cdF.mais)box.hidden=true},220)}
+}
+function abrirCardio(idx){
+  if(onb||folhaAt)return;
+  const ed=idx!=null?S.cardio[idx]:null;
+  cdF={idx:ed?idx:null,tipo:ed?ed.tipo:cdTipoPadrao(),dia:ed?(ed.d===hoje()?'hoje':ed.d===cdOntem()?'ontem':'outro'):'hoje',mais:false};
+  cdF.mais=!!(ed&&(ed.incl!=null||cdF.dia!=='hoje'));
+  const f=abrirFolha({titulo:'Cardio',html:cdFormHtml(),aoFechar:()=>{try{vv?.removeEventListener('resize',aj);vv?.removeEventListener('scroll',aj)}catch(e){}cdF=null}});
+  const vv=window.visualViewport,aj=()=>{if(!vv||!folhaAt)return;const el=folhaAt.el;el.style.height=vv.height+'px';el.style.top=vv.offsetTop+'px';el.style.bottom='auto'};
+  if(vv){vv.addEventListener('resize',aj);vv.addEventListener('scroll',aj)}
+  const el=f.el;
+  el.addEventListener('input',e=>{if(e.target.matches('#cd-min,#cd-km,#cd-kcal,#cd-incl'))cdAtualiza(true)});
+  el.addEventListener('focusin',e=>{const t=e.target;if(!t.matches('input'))return;[300,650].forEach(ms=>setTimeout(()=>{if(document.activeElement===t)t.scrollIntoView({block:'center',behavior:REDUZ()?'auto':'smooth'})},ms))});
+  cdAtualiza(false);
+}
+function cdSalvar(){
+  const g=id=>document.getElementById(id);if(!cdF||!g('cd-min'))return;
+  const ed=cdF.idx!=null?S.cardio[cdF.idx]:null,agora=new Date();
+  const d=ed&&cdF.dia==='outro'?ed.d:cdF.dia==='ontem'?cdOntem():hoje(agora),h=ed?ed.h:agHora(agora);
+  const r=cdMontar({tipo:cdF.tipo,min:g('cd-min').value,km:g('cd-km').value,kcal:g('cd-kcal').value,incl:g('cd-incl').value},{d,h,peso:cdPeso(S.corpo),antigo:ed});
+  if(r.erro){if(r.campo==='incl'&&!cdF.mais)cdMais();toast(r.erro);g('cd-'+r.campo)?.focus();return}
+  const antes=cdSemMin(S.cardio,hoje()),antesReg=cdSemMin(S.cardio,r.reg.d),velho=ed?{...ed}:null;
+  if(ed)S.cardio[cdF.idx]=r.reg;else S.cardio.push(r.reg);
+  if(S.cfg.cardioTipo!==r.reg.tipo){S.cfg.cardioTipo=r.reg.tipo;salvarPerfil()}
+  lsSet('cardio',S.cardio);
+  const bateu=antesReg<cdMeta()&&cdSemMin(S.cardio,r.reg.d)>=cdMeta();
+  onbHaptic();fecharFolha();cdDepois(antes);cdSnack({ref:r.reg,velho,bateu});
+}
+function cdSnackFecha(){clearTimeout(cdSnackT);const el=document.querySelector('.cd-snack');if(!el)return;el.classList.remove('on');if(REDUZ())el.remove();else setTimeout(()=>el.remove(),300);cdU=null}
+function cdSnack(o){
+  clearTimeout(cdSnackT);document.querySelector('.cd-snack')?.remove();
+  const el=document.createElement('div');el.className='cd-snack';el.setAttribute('role','status');
+  el.innerHTML=`${o.bateu?'<span class="selo cd-selo pop">Meta da semana batida</span>':''}<div class="cd-sn"><span>Cardio salvo</span><button class="cd-un" data-a="cddesf">Desfazer</button></div>`;
+  document.body.append(el);requestAnimationFrame(()=>el.classList.add('on'));cdU=o;cdSnackT=setTimeout(cdSnackFecha,4000);
+}
+function cdDesfaz(){
+  const o=cdU;if(!o)return;const antes=cdSemMin(S.cardio,hoje()),i=S.cardio.indexOf(o.ref);
+  if(i>=0){if(o.velho)S.cardio[i]=o.velho;else S.cardio.splice(i,1);lsSet('cardio',S.cardio)}
+  cdSnackFecha();cdDepois(antes);
+}
+// Evolução > Cardio
+const CDG=new Map();
+const cdRo=new ResizeObserver(es=>es.forEach(x=>{const c=CDG.get(x.target.id);if(c)cdDesenha(x.target,c)}));
+const cdIni=d=>d.slice(8)+'/'+d.slice(5,7);
+function cdDesenha(svg,c){
+  const W=svg.clientWidth||340,H=c.h,p={t:18,b:24,l:8,r:8},n=c.ser.length,sl=(W-p.l-p.r)/n,bw=Math.max(4,sl*.58);
+  const mx=Math.max(c.meta,...c.ser.map(x=>x.min))*1.12,Y=v=>p.t+(1-v/mx)*(H-p.t-p.b),X=i=>p.l+sl*i+sl/2;
+  const k=Math.min(c.sel,n-1),q=c.ser[k],cx=X(k),tw=124,th=44,tpx=Math.max(4,Math.min(W-tw-4,cx-tw/2)),ty=Math.max(2,Y(q.min)-th-8);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<line x1="${p.l}" x2="${W-p.r}" y1="${Y(c.meta)}" y2="${Y(c.meta)}" stroke="var(--mut)" stroke-dasharray="4 4" stroke-opacity=".7"/><text x="${W-p.r}" y="${Y(c.meta)-5}" text-anchor="end" font-size="11" fill="var(--mut)">meta ${c.meta} min</text>`
+   +c.ser.map((x,i)=>{const h=Math.max(x.min?2:0,(H-p.b)-Y(x.min)),at=i===n-1;
+     return`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-p.b-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(5,bw/2)}" fill="${at?'var(--ink)':'var(--bar)'}"${i===k&&!at?' stroke="var(--ink)" stroke-width="1.5"':''}/>`}).join('')
+   +c.ser.map((x,i)=>`<text x="${X(i).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${esc(cdIni(x.ini))}</text>`).join('')
+   +`<g><rect x="${tpx}" y="${ty}" width="${tw}" height="${th}" rx="8" fill="#262626"/><text x="${tpx+10}" y="${ty+18}" font-size="11" fill="#B1AEBB">Semana de ${esc(cdIni(q.ini))}</text><text x="${tpx+10}" y="${ty+35}" font-size="13" font-weight="600" fill="#fff">${esc(fmtN(q.min))} min</text></g>`}
+function cdGrafico(){
+  const ser=cdSemanas(S.cardio,hoje(),8),id='cs'+uid();CDG.set(id,{ser,meta:cdMeta(),sel:ser.length-1,h:200});
+  setTimeout(()=>{const s=document.getElementById(id);if(!s)return;cdRo.observe(s);cdDesenha(s,CDG.get(id));
+    const pick=ev=>{const c=CDG.get(id),r=s.getBoundingClientRect(),sl=(r.width-16)/c.ser.length,i=Math.max(0,Math.min(c.ser.length-1,Math.floor((ev.clientX-r.left-8)/sl)));if(i!==c.sel){c.sel=i;cdDesenha(s,c)}};
+    s.addEventListener('pointerdown',pick);s.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse'||ev.buttons)pick(ev)})},0);
+  return`<svg class="chart" id="${id}" role="img" aria-label="Minutos de cardio nas últimas 8 semanas" style="height:200px;margin-top:12px;touch-action:pan-y"></svg>`}
+function cardioHtml(){
+  const l=S.cardio;
+  if(!l.length)return`<section class="card panel sec"><div class="hd" style="margin-bottom:0"><h3>Cardio</h3><button class="btn sm hot" data-a="cardio">Registrar cardio</button></div><p class="mut" style="margin:12px 0 0">Nenhum cardio registrado</p></section>`;
+  const rs=cdResumo(l,hoje()),meta=cdMeta();
+  let h=`<section class="card panel sec" id="cd-top"><div class="hd" style="margin-bottom:8px"><h3>Esta semana</h3><button class="btn sm ghost" data-a="cardio">Registrar</button></div>
+   <div class="ag-big"><span>${fmtN(rs.min)}</span><small>/ ${meta} min</small></div>
+   <div class="bar cd-bar" style="margin:12px 0 16px"><i style="transform:scaleX(0)" data-to="${Math.min(1,rs.min/meta).toFixed(4)}"></i></div>
+   <div class="cd-tres"><div><span class="tl-l">Km</span><b>${fmtN(rs.km)}</b></div>
+    <div><span class="tl-l">Calorias</span><b>${rs.nKcal?fmtN(rs.kcal):'—'}</b><small>da máquina</small>${rs.nEst?`<small>+ ~${fmtN(rs.est)} estimadas</small>`:''}</div>
+    <div><span class="tl-l">Sessões</span><b>${rs.n}</b></div></div></section>
+   <section class="card panel sec"><h3>Minutos por semana</h3>${cdGrafico()}</section>`;
+  const nKm=t=>cdVelSerie(l,t,9999).length,com=CD_TIPOS.filter(t=>nKm(t)>=3);
+  if(com.length){const t=CD_TIPOS.includes(cdVT)?cdVT:com.includes(cdTipoPadrao())?cdTipoPadrao():com[0],ser=cdVelSerie(l,t,20);
+    h+=`<section class="card panel sec"><h3>Velocidade média</h3><div class="scroll" style="margin:8px 0 4px">${CD_TIPOS.map(k=>`<button class="chip" data-a="cdvt" data-k="${k}" aria-pressed="${k===t}">${CD_NOME[k]}</button>`).join('')}</div>
+     ${ser.length>=3?linha(ser.map(x=>({x:x.d,y:Math.round(x.v*10)/10})),'km/h'):'<p class="mut">Menos de 3 sessões com km</p>'}</section>`}
+  const rc=cdRecordes(l),sel=[];
+  if(rc.km)sel.push(['Maior distância',fmtN(rc.km.v)+' km']);if(rc.vel)sel.push(['Maior velocidade',cdFmtVel(rc.vel.v)+' km/h']);if(rc.lon)sel.push(['Sessão mais longa',fmtN(rc.lon.v)+' min']);
+  if(sel.length)h+=`<section class="card panel sec"><h3 style="margin-bottom:10px">Recordes</h3><div class="cd-rec">${sel.map(([a,b])=>`<span class="selo">${esc(a)} · ${esc(b)}</span>`).join('')}</div></section>`;
+  h+=`<section class="card panel sec"><h3 style="margin-bottom:4px">Últimas sessões</h3><div class="lst">${cdOrdem(l).slice(0,20).map(({r,i})=>{
+    const v=cdVel(r.min,r.km),kc=r.kcal!=null?' · '+fmtN(r.kcal)+' kcal':r.kcalEst!=null?' · ~'+fmtN(r.kcalEst)+' kcal est.':'';
+    return`<div class="cd-it"><button class="cd-ed" data-a="cdedit" data-i="${i}"><b>${esc(cap(agDiaCurto(r.d)))}, ${esc(fmtD(r.d))}</b><span>${esc(CD_NOME[r.tipo])} · ${esc(fmtN(r.min))} min${r.km!=null?' · '+esc(fmtN(r.km))+' km':''}${v!=null?' · '+esc(cdFmtVel(v))+' km/h':''}${esc(kc)}</span></button><button class="ib" data-a="cddel" data-i="${i}" aria-label="Apagar">${ICON.del}</button></div>`}).join('')}</div></section>`;
+  return h}
+
 // ===== Evolução =====
 let exSel='',evoTab='geral',metr='max',medSel='cintura';
 const CAMPOS=[['peso','Peso (kg)'],['gordura','Gordura (%)'],['cintura','Cintura (cm)'],['peito','Peito (cm)'],['braco','Braço (cm)'],['coxa','Coxa (cm)'],['quadril','Quadril (cm)']];
@@ -1508,7 +1686,7 @@ function heatmap(){
   return`<div class="heatw"><div class="dl">${['S','','Q','','S','','D'].map(x=>`<span>${x}</span>`).join('')}</div><div class="heat">${cells}</div></div><div class="row" style="gap:8px;margin-top:12px;font-size:12px;color:var(--mut)">Menos ${[0,1,2,3,4].map(l=>`<span class="heat" style="display:inline-grid;grid-template-rows:1fr"><i class="l${l}" style="width:12px"></i></span>`).join('')} Mais volume</div>`;
 }
 function vEvo(){
-  const tabs=[['geral','Visão geral'],['cargas','Cargas e recordes'],['corpo','Corpo'],['historico','Histórico']];
+  const tabs=[['geral','Visão geral'],['cargas','Cargas e recordes'],['corpo','Corpo'],['cardio','Cardio'],['historico','Histórico']];
   let h=`<header class="hd"><div><h1>Evolução</h1></div></header>
   <div class="scroll" style="margin-bottom:20px">${tabs.map(([k,l])=>`<button class="chip" data-a="tab" data-k="${k}" aria-pressed="${evoTab===k}">${l}</button>`).join('')}</div>`;
   if(evoTab==='geral'){
@@ -1545,6 +1723,8 @@ function vEvo(){
      ${linha(comV.map(m=>({x:m.data,y:num(m[medSel])})),medSel==='peso'?'kg':medSel==='gordura'?'%':'cm')}
      ${med.length?`<table class="tb stack" style="margin-top:16px"><thead><tr><th>Data</th>${CAMPOS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${[...med].reverse().map(m=>`<tr><td>${esc(fmtD(m.data))}</td>${CAMPOS.map(([k])=>`<td>${m[k]!=null&&m[k]!==''?esc(fmtN(num(m[k]))):''}</td>`).join('')}<td><button class="ib" data-a="delmed" data-id="${esc(m.id)}" aria-label="Apagar registro">${ICON.del}</button></td></tr>`).join('')}</tbody></table>`:''}
     </section>`;
+  }else if(evoTab==='cardio'){
+    h+=cardioHtml();
   }else{
     const ses=[...S.sessoes].sort((a,b)=>b.data.localeCompare(a.data));
     h+=ses.length?ses.map(s=>`<details class="card hist"><summary><div><h3>Treino ${esc(s.diaNome)} · ${esc(s.titulo||'')}</h3><span class="mut" style="font-size:14px">${esc(fmtDL(s.data))} · ${s.dur||0} min</span></div><b>${fmtN(volSessao(s))} kg</b></summary>
@@ -1554,6 +1734,7 @@ function vEvo(){
   $('#view').innerHTML=h;
   $('#exsel')?.addEventListener('change',e=>{exSel=e.target.value;vEvo()});
   corpoLigar();
+  if(evoTab==='cardio')setTimeout(aguaBarra,40);
   if(rolarPara){const id=evoTab==='corpo'?(rolarPara==='med'?'cp-med':'cp-hoje'):null;rolarPara=null;if(id)requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'start'}))}
 }
 function formMedida(){
@@ -1612,7 +1793,7 @@ const pesoValido=v=>{const s=String(v??'').trim();if(!s)return{};const n=/^\d+([
 const alturaValida=v=>{const s=String(v??'').trim();if(!s)return{};const n=/^\d+([.,]\d+)?$/.test(s)?num(s):null;return n!=null&&n>=100&&n<=250?{n:Math.round(n*10)/10}:{erro:'Altura deve ficar entre 100 e 250 cm'}};
 function verificarOnb(){
   if(S.cfg.onboardOk)return;
-  const vazio=!S.ficha&&!S.sessoes.length&&!S.corpo.length&&!S.agua.length&&!S.medidas.length&&!S.custom.length&&!S.atual&&!String(S.cfg.nome||'').trim();
+  const vazio=!S.ficha&&!S.sessoes.length&&!S.corpo.length&&!S.agua.length&&!S.cardio.length&&!S.medidas.length&&!S.custom.length&&!S.atual&&!String(S.cfg.nome||'').trim();
   if(vazio)abrirOnb('inicial');else{S.cfg.onboardOk=true;salvarPerfil()}
 }
 function abrirOnb(modo){
@@ -1787,6 +1968,10 @@ function vAjustes(){
    <p class="tl-l" style="margin:16px 0 8px">Intervalo</p>
    <div class="opts" role="group" aria-label="Intervalo dos avisos">${[60,90,120,180].map(n=>`<button class="chip" data-agint="${n}" aria-pressed="${agInt(S.cfg)===n}">${n} min</button>`).join('')}</div>
    ${NATIVO?`<div class="sw"><span><b>Avisos com a tela bloqueada</b><small id="ag-st">Verificando…</small></span><span id="ag-bt"></span></div><button class="btn sm ghost" data-a="agteste" style="margin:4px 0 0">Testar aviso de água</button>`:''}</section>
+  <section class="card panel sec" id="sec-cardio"><h3 style="margin-bottom:12px">Cardio</h3>
+   <div class="cp-in cp-metas"><label class="field">Meta semanal (min)<input id="cd-meta" inputmode="numeric" autocomplete="off" value="${cdMeta()}"></label></div>
+   <p class="tl-l" style="margin:16px 0 8px">Tipo padrão</p>
+   <div class="opts" role="group" aria-label="Tipo padrão">${CD_TIPOS.map(k=>`<button class="chip" data-cdtp="${k}" aria-pressed="${cdTipoPadrao()===k}">${CD_NOME[k]}</button>`).join('')}</div></section>
   <section class="card panel sec" id="sec-aparencia"><h3 style="margin-bottom:12px">Aparência</h3>
    <div class="seg" role="group" aria-label="Aparência" style="margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))">${[['claro','Claro'],['escuro','Escuro'],['auto','Seguir o celular']].map(([k,l])=>`<button data-a="tema" data-k="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join('')}</div></section>
   <div class="tools2 sec">
@@ -1829,6 +2014,9 @@ function vAjustes(){
     if(m==null||ini>=fim){toast(m==null?'Escolha um horário':'O horário inicial precisa ser antes do final');e.target.value=S.cfg[chave];return}
     S.cfg[chave]=v;salvarPerfil();aguaSync()});
   hora('ag-ini','aguaIni');hora('ag-fim','aguaFim');
+  $('#cd-meta').addEventListener('change',e=>{const t=e.target.value.trim(),n=/^\d+$/.test(t)?+t:null;
+    if(n>=30&&n<=600){S.cfg.metaCardio=n;salvarPerfil();cdTile()}else{toast('A meta de cardio deve ficar entre 30 e 600 min');e.target.value=cdMeta()}});
+  document.querySelectorAll('[data-cdtp]').forEach(b=>b.addEventListener('click',()=>{S.cfg.cardioTipo=b.dataset.cdtp;salvarPerfil();document.querySelectorAll('[data-cdtp]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
   document.querySelectorAll('[data-agint]').forEach(b=>b.addEventListener('click',()=>{S.cfg.aguaInt=+b.dataset.agint;salvarPerfil();aguaSync();document.querySelectorAll('[data-agint]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
   $('#imp').addEventListener('change',importar);
   document.querySelectorAll('[data-inc]').forEach(inp=>inp.addEventListener('change',()=>{const v=num(inp.value),e=inp.dataset.inc;if(v>0&&v<=100){S.cfg.incrementos={...(S.cfg.incrementos||{}),[e]:v};salvarPerfil();inp.value=fmtN(v);toast(`${e}: sobe ${fmtN(v)} kg`)}else{inp.value=fmtN(incE(e));toast('Use um número entre 0,5 e 100')}}));
@@ -1849,7 +2037,7 @@ async function instalar(){
 function diasBackup(){const u=S.cfg.ultimoBackup;if(!u)return null;const n=Math.round((parseD(hoje())-parseD(u))/864e5);return isFinite(n)?Math.max(0,n):null}
 function txtBackup(){const n=diasBackup();return n==null?'Você ainda não fez backup':'Último backup: '+(n===0?'hoje':n===1?'há 1 dia':'há '+n+' dias')}
 function backupFeito(){S.cfg.ultimoBackup=hoje();salvarPerfil();if(rota==='inicio'||rota==='ajustes')render()}
-function dadosBackup(){const sem=x=>x.map(({pend,...r})=>r);return JSON.stringify({app:'forja',versao:2,data:hoje(),ficha:S.ficha?(({pend,...r})=>r)(S.ficha):null,meta:S.meta,custom:S.custom,cfg:S.cfg,atual:S.atual||null,sessoes:sem(S.sessoes),medidas:sem(S.medidas),corpo:S.corpo,agua:S.agua})}
+function dadosBackup(){const sem=x=>x.map(({pend,...r})=>r);return JSON.stringify({app:'forja',versao:2,data:hoje(),ficha:S.ficha?(({pend,...r})=>r)(S.ficha):null,meta:S.meta,custom:S.custom,cfg:S.cfg,atual:S.atual||null,sessoes:sem(S.sessoes),medidas:sem(S.medidas),corpo:S.corpo,agua:S.agua,cardio:S.cardio})}
 // backup dentro do aplicativo: salva em Documents e abre o menu de compartilhar do Android
 async function exportarNativo(txt,fn){
   const fs=PL('Filesystem'),sh=PL('Share');if(!fs)return false;
@@ -1887,6 +2075,9 @@ function importar(ev){
       {const cont={};S.agua.forEach(r=>{const k=r.d+'|'+r.h+'|'+r.ml;cont[k]=(cont[k]||0)+1});const novos=[];
        agLimpa(d.agua).forEach(r=>{const k=r.d+'|'+r.h+'|'+r.ml;if(cont[k]>0)cont[k]--;else novos.push(r)});
        if(novos.length){S.agua=[...S.agua,...novos];persistLocal()}aguaSync()}
+      {const k2=r=>[r.d,r.h,r.tipo,r.min,r.km,r.kcal,r.incl].join('|'),cont={};S.cardio.forEach(r=>{const k=k2(r);cont[k]=(cont[k]||0)+1});const novos=[];
+       cdLimpa(d.cardio).forEach(r=>{const k=k2(r);if(cont[k]>0)cont[k]--;else novos.push(r)});
+       if(novos.length){S.cardio=[...S.cardio,...novos];persistLocal()}}
       toast(rec?'Backup restaurado, com o treino em andamento':'Backup restaurado');render();if(onbRestaurou)onbRestaurou()},'Restaurar')});
   ev.target.value='';
 }
@@ -1958,6 +2149,9 @@ document.addEventListener('click',ev=>{
    cpper:()=>{corpoSem=+b.dataset.k;vEvo()},
    gocorpo:()=>irCorpo(b.dataset.r),
    agua:abrirAgua,folhafechar:()=>fecharFolha(),
+   cardio:()=>{if($('#dlg')?.open)fechar();abrirCardio()},cdtipo:()=>cdTipo(b.dataset.k),cdmais:cdMais,cddia:()=>cdDia(b.dataset.k),cdsalvar:cdSalvar,cddesf:cdDesfaz,cdvt:()=>{cdVT=b.dataset.k;vEvo()},
+   cdedit:()=>abrirCardio(+b.dataset.i),
+   cddel:()=>{const i=+b.dataset.i,r=S.cardio[i];if(!r)return;confirma('Apagar o cardio de '+fmtD(r.d)+' ('+fmtN(r.min)+' min)?',()=>{S.cardio.splice(i,1);lsSet('cardio',S.cardio);vEvo()},'Apagar')},
    agq:()=>{if(aguaAdd(+b.dataset.ml)){onbHaptic();aguaFolhaAtualiza()}},
    agdesf:()=>{if(aguaDesfaz())aguaFolhaAtualiza()},
    agteste:aguaTeste,
