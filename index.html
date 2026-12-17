@@ -5,12 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Forja — treino e evolução</title>
 <meta name="claude:search" content="Aplicativo de academia para montar a ficha de treino, treinar marcando séries, cargas e tipos de série e acompanhar a evolução. Tem biblioteca de exercícios com fotos da execução, cronômetro de descanso em anel, sugestão de carga, recordes, recuperação muscular, calendário de constância, calculadora de anilhas e de 1RM, medidas corporais e backup. Visual preto e branco, limpo, com números grandes e finos, no estilo de apps financeiros.">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" id="tcor" content="#FFFFFF">
+<script>
+// Tema: roda antes de o app desenhar qualquer coisa, para não piscar a cor errada.
+(function(){var mq=matchMedia('(prefers-color-scheme: dark)'),t='claro';
+try{var c=JSON.parse(localStorage.getItem('forja.cfg')||'null');if(c&&(c.tema==='escuro'||c.tema==='auto'||c.tema==='claro'))t=c.tema}catch(e){}
+function ap(){var d=t==='escuro'||(t==='auto'&&mq.matches),r=document.documentElement;
+r.setAttribute('data-theme',d?'dark':'light');r.style.colorScheme=d?'dark':'light';
+var m=document.getElementById('tcor');if(m)m.setAttribute('content',d?'#0A0A0A':'#FFFFFF');
+window.forjaEscuro=d;try{window.dispatchEvent(new Event('forja-tema'))}catch(e){}}
+window.forjaTema=function(x){t=x;ap()};
+try{mq.addEventListener('change',function(){if(t==='auto')ap()})}catch(e){mq.addListener&&mq.addListener(function(){if(t==='auto')ap()})}
+ap()})();
+</script><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-400.woff2) format("woff2")}
 @font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-500.woff2) format("woff2")}
 @font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-600.woff2) format("woff2")}
-:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#0A0A0A);--card:var(--bg);--card2:light-dark(#F4F4F4,#1A1A1A);--ink:light-dark(#090909,#F5F5F5);--mut:light-dark(#5F5F5F,#A0A0A0);--faint:#B1AEBB;--line:light-dark(#EDEDED,#262626);--bar:light-dark(#D9D9D9,#3A3A3A);--tbg:light-dark(#090909,#262626);--tfg:#FFFFFF;--rbtn:light-dark(#262626,#3A3A3A);--pos:light-dark(#17703F,#5BD08A);--posbg:light-dark(#E4F4EA,#12301F);--neg:light-dark(#B3261E,#F0877F);--r:14px;--px:clamp(20px,3.5vw,44px);--fb:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{color-scheme:light;--bg:light-dark(#FFFFFF,#0A0A0A);--card:var(--bg);--card2:light-dark(#F4F4F4,#1A1A1A);--ink:light-dark(#090909,#F5F5F5);--mut:light-dark(#5F5F5F,#A0A0A0);--faint:#B1AEBB;--line:light-dark(#EDEDED,#262626);--bar:light-dark(#D9D9D9,#3A3A3A);--tbg:light-dark(#090909,#262626);--tfg:#FFFFFF;--rbtn:light-dark(#262626,#3A3A3A);--pos:light-dark(#17703F,#5BD08A);--posbg:light-dark(#E4F4EA,#12301F);--neg:light-dark(#B3261E,#F0877F);--r:14px;--px:clamp(20px,3.5vw,44px);--fb:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{min-height:100%}
@@ -392,7 +404,7 @@ const ICON={left:I('<path d="M15 6l-6 6 6 6"/>',22,1.8),chev:I('<path d="M6 9l6 
 
 // ===== dados =====
 let BASE=[],EX=[],EXM={};
-const S={ficha:lsGet('ficha',null),sessoes:lsGet('sessoes',[]),medidas:lsGet('medidas',[]),atual:lsGet('atual',null),meta:lsGet('meta',null),custom:lsGet('custom',[]),cfg:{som:true,vib:true,tela:true,barra:20,...lsGet('cfg',{})}};
+const S={ficha:lsGet('ficha',null),sessoes:lsGet('sessoes',[]),medidas:lsGet('medidas',[]),atual:lsGet('atual',null),meta:lsGet('meta',null),custom:lsGet('custom',[]),cfg:{som:true,vib:true,tela:true,barra:20,tema:'claro',...lsGet('cfg',{})}};
 let db=null,base='',online=false;
 function registrar(){
   const TODOS=[...BASE,...S.custom.map(c=>({m:[c.g],s:[],st:[],er:[],tip:'',l:'Personalizado',img:'',en:c.n,sr:'3x10',...c,custom:true}))];
@@ -417,7 +429,7 @@ async function conectar(){
       const pend=S[k].filter(x=>x.pend&&!ids.has(x.id));
       S[k]=[...nuvem,...pend];pend.forEach(x=>salvarItem(k,x));
     }
-    registrar();persistLocal();setSync('Sincronizado na sua conta',true);render();
+    registrar();persistLocal();window.forjaTema?.(temaAtual());setSync('Sincronizado na sua conta',true);render();
   }catch(e){setSync('Salvo neste aparelho (sem conexão)')}
 }
 function persistLocal(){lsSet('ficha',S.ficha);lsSet('sessoes',S.sessoes);lsSet('medidas',S.medidas);lsSet('meta',S.meta);lsSet('custom',S.custom);lsSet('cfg',S.cfg)}
@@ -512,10 +524,16 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.17';
+const VERSAO='2026.12.17.2';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
+const temaAtual=()=>['claro','escuro','auto'].includes(S.cfg.tema)?S.cfg.tema:'claro';
+// barras do celular (só no aplicativo): ícones escuros no claro, claros no escuro
+async function barras(){if(!NATIVO)return;const d=!!window.forjaEscuro,st=d?'DARK':'LIGHT',cor=d?'#0A0A0A':'#FFFFFF';
+  try{const sb=PL('StatusBar');if(sb){await sb.setStyle({style:st}).catch?.(()=>{});await sb.setBackgroundColor({color:cor}).catch?.(()=>{})}}catch(e){}
+  try{const sy=PL('SystemBars');if(sy){await sy.setStyle({style:st}).catch?.(()=>{});await sy.setStyle({style:st,bar:'NavigationBar'}).catch?.(()=>{})}}catch(e){}}
+window.addEventListener('forja-tema',barras);
 let pedidoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e;if(rota==='ajustes')instalar()});
 window.addEventListener('appinstalled',()=>{pedidoInstalar=null;toast('Forja instalado no celular');if(rota==='ajustes')instalar()});
@@ -1052,6 +1070,8 @@ function vAjustes(){
    <section class="card panel" id="sec-anilhas"><h3>Calculadora de anilhas</h3><p class="mut" style="margin:4px 0 12px;font-size:14px">Quanto colocar em cada lado da barra.</p>${painelAnilhas(60)}</section>
    <section class="card panel"><h3>Calculadora de 1RM</h3><p class="mut" style="margin:4px 0 12px;font-size:14px">Estime sua carga máxima e as cargas por porcentagem.</p><div class="row"><label class="field" style="flex:1">Carga (kg)<input id="rm-kg" inputmode="decimal" value="60"></label><label class="field" style="flex:1">Repetições<input id="rm-r" inputmode="numeric" value="8"></label></div><div id="rm-out"></div></section>
   </div>
+  <section class="card panel sec" id="sec-aparencia"><h3>Aparência</h3><p class="mut" style="margin:4px 0 12px;font-size:14px">Escolha as cores do app.</p>
+   <div class="seg" role="group" aria-label="Aparência" style="margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))">${[['claro','Claro'],['escuro','Escuro'],['auto','Seguir o celular']].map(([k,l])=>`<button data-a="tema" data-k="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join('')}</div></section>
   <div class="tools2 sec">
    <section class="card panel"><h3 style="margin-bottom:8px">Durante o treino</h3>
     ${[['som','Som ao fim do descanso','Um bipe quando faltam 10 segundos e dois no fim.'],['vib','Vibrar ao fim do descanso','Funciona em celulares Android.'],['tela','Manter a tela ligada','Enquanto houver treino em andamento.'],['descansoAuto','Descanso automático','O descanso começa sozinho quando você toca em Feito.']].map(([k,l,s])=>`<label class="sw"><span><b>${l}</b><small>${s}</small></span><input type="checkbox" id="cfg-${k}" data-cfg="${k}" ${(k==='descansoAuto'?descAuto():S.cfg[k])?'checked':''}></label>`).join('')}
@@ -1118,7 +1138,7 @@ function importar(ev){
       if(ub)S.cfg.ultimoBackup=ub;
       let rec=false;
       if(!S.atual&&d.atual&&typeof d.atual==='object'&&Array.isArray(d.atual.itens)&&d.atual.itens.length){S.atual={...d.atual,inicio:+d.atual.inicio||Date.now(),aberto:Number.isInteger(d.atual.aberto)?d.atual.aberto:0};salvarAtual();rec=true}
-      registrar();salvarPerfil();
+      registrar();window.forjaTema?.(temaAtual());salvarPerfil();
       for(const k of['sessoes','medidas'])for(const x of d[k]||[])if(x?.id&&!S[k].some(y=>y.id===x.id))salvarItem(k,{...x});
       toast(rec?'Backup restaurado, com o treino em andamento':'Backup restaurado');render()},'Restaurar')});
   ev.target.value='';
@@ -1190,6 +1210,7 @@ document.addEventListener('click',ev=>{
    goevo:()=>{evoTab=b.dataset.k;if(rota==='evolucao')vEvo();else location.hash='evolucao'},
    goanil:()=>{irAnilhas=true;if(rota==='ajustes')vAjustes();else location.hash='ajustes'},
    inper:()=>{iniPer=b.dataset.k;vInicio()},
+   tema:()=>{S.cfg.tema=b.dataset.k;salvarPerfil();window.forjaTema?.(S.cfg.tema);b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
    metr:()=>{metr=b.dataset.k;vEvo()},
    selex:()=>{exSel=b.dataset.ex;vEvo();scrollTo({top:0,behavior:'smooth'})},
    msel:()=>{medSel=b.dataset.k;vEvo()},
@@ -1205,7 +1226,7 @@ document.addEventListener('click',ev=>{
 // ===== início =====
 async function start(){
   try{if(Array.isArray(window.FORJA_EX))BASE=window.FORJA_EX;else{const r=await fetch('exercicios.json');BASE=await r.json()}}catch(e){$('#view').innerHTML='<p>Não foi possível carregar os exercícios. Recarregue a página.</p>';return}
-  registrar();S.cfg.incrementos={...INC_PADRAO,...(S.cfg.incrementos||{})};render();conectar();
+  registrar();S.cfg.incrementos={...INC_PADRAO,...(S.cfg.incrementos||{})};window.forjaTema?.(temaAtual());render();conectar();
 }
 start();
 }

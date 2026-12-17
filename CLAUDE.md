@@ -47,6 +47,12 @@ Na versão web tudo continua como era. Links externos (YouTube) abrem no navegad
 4. No celular, basta abrir o app com internet. Se não aparecer na primeira vez, fechar e abrir de novo.
 Nunca mude o endereço do site nem o nome do repositório: os dados do celular ficam presos a esse endereço e sumiriam do app.
 
+## Aparência (claro / escuro)
+- Opção em Ferramentas e ajustes > "Aparência": Claro, Escuro, Seguir o celular. Fica em `S.cfg.tema` (`"claro"`, `"escuro"` ou `"auto"`). **O padrão é `"claro"`**, inclusive para quem já tinha ajustes salvos sem esse campo.
+- Um pequeno script no `<head>` do `index.html` lê `forja.cfg` e põe `data-theme` e `color-scheme` no `<html>` antes de o app desenhar (sem piscar). `window.forjaTema(t)` troca na hora; no modo `auto` acompanha o celular ao vivo.
+- No aplicativo Android, `barras()` (em `index.html`) ajusta a barra de cima (`@capacitor/status-bar`) e a de baixo (`SystemBars` do Capacitor) a cada troca: claro = fundo branco e ícones escuros; escuro = #0A0A0A e ícones claros.
+- Android: `capacitor.config.json` com fundo #FFFFFF; em `android/app/src/main/res/values/styles.xml` o tema do app é claro, com `forceDarkAllowed` falso (o Android não escurece sozinho) e a abertura (splash) branca.
+
 ## Regras
 1. **Não perder dados.** Os dados ficam no `localStorage` com as chaves `forja.ficha`, `forja.sessoes`, `forja.medidas`, `forja.meta`, `forja.atual`, `forja.custom` e `forja.cfg`. Não renomeie essas chaves nem os campos já existentes. Se precisar mudar o formato, converta os dados antigos ao carregar.
 2. Mantenha o app em `index.html`, sem frameworks. O site (versão web) continua sem etapa de build: abre direto da raiz. O `npm run build` existe só para montar o aplicativo Android. Os únicos arquivos extras são os do app instalável, a pasta `fonts/` e os do projeto Android, listados acima. Nada é carregado de fora da internet própria do app.
