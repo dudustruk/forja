@@ -5,5 +5,11 @@
   "android": {
     "backgroundColor": "#FFFFFF"
   },
-  "backgroundColor": "#FFFFFF"
+  "backgroundColor": "#FFFFFF",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_forja",
+      "iconColor": "#090909"
+    }
+  }
 }

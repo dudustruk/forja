@@ -38,6 +38,11 @@ O `index.html` detecta o aplicativo com `NATIVO` (`window.Capacitor.isNativePlat
 - "Fazer backup" salva em Documents (`forja-backup-AAAA-MM-DD.json`) com `@capacitor/filesystem` e abre o compartilhar do Android com `@capacitor/share`; se Documents falhar, guarda no cache e compartilha mesmo assim;
 - "manter a tela ligada" usa `@capacitor-community/keep-awake`; a vibração do fim do descanso usa `@capacitor/haptics` (3 vibrações). As opções de Ferramentas e ajustes continuam valendo;
 - o seletor "Restaurar backup" aceita qualquer arquivo.
+- **Fim do descanso com a tela bloqueada:** quando o app sai da tela (`@capacitor/app`, `appStateChange`, e também `visibilitychange`) com um descanso rodando, `agendarFim()` agenda pelo `@capacitor/local-notifications` (id 4201) a notificação "Descanso acabou" para o segundo exato do fim, com `allowWhileIdle`. Ao voltar, `aoVoltar()` cancela, e o app não vibra junto se o fim já passou (nunca vibra duas vezes). Pular, concluir ou descartar o treino também cancelam. Se o app for reaberto antes do fim, o descanso volta na tela.
+- O canal "Descanso" (vibra, sem som, aparece na tela bloqueada) é criado em Java no `MainActivity` pelo plugin próprio `ForjaAjustesPlugin.java`, que também informa o estado (`estado()`) e abre as telas de permissão (`abrirNotificacoes()`, `abrirAlarmes()`). Não crie esse canal pelo JavaScript (o plugin de notificações não deixa tirar o som).
+- Alarme exato: o `AndroidManifest.xml` declara `USE_EXACT_ALARM` (liberada ao instalar; serve para apps de cronômetro fora da Play Store). Ícone da notificação: `res/drawable/ic_stat_forja.xml`.
+- A permissão de notificação é pedida no primeiro treino (`S.cfg.pediuNotif`). Ferramentas e ajustes mostra "Vibração com a tela bloqueada" com Liberar e Testar vibração (id 4202, em 10 s).
+- Ao marcar a última série que faltava no treino, não há descanso: aparece "Treino completo!" com "Concluir treino" e "Ainda não".
 Na versão web tudo continua como era. Links externos (YouTube) abrem no navegador do celular (comportamento padrão do Capacitor).
 
 ## Como publicar uma melhoria no celular (versão web)
