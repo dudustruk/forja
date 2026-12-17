@@ -361,17 +361,50 @@ body::before{top:0;height:var(--sa-t)}body::after{bottom:0;height:var(--sa-b)}
 .tl-s{align-self:end;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tl .bar{width:100%;align-self:end;margin-bottom:6px;background:color-mix(in srgb,var(--mut) 30%,transparent)}
 .ini2{margin-top:20px}
-#onb{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);overflow:auto;padding:var(--sa-t) 20px calc(20px + var(--sa-b))}
-.onb-in{width:min(480px,100%);min-height:calc(100dvh - var(--sa-t) - var(--sa-b) - 20px);margin:0 auto;display:flex;flex-direction:column}
-.onb-top{display:flex;align-items:center;justify-content:space-between;height:56px;flex:none}
-.onb-t{min-width:64px;min-height:44px;display:grid;place-items:center;background:none;border:0;color:var(--ink);font:inherit;font-size:15px;font-weight:500;cursor:pointer}.onb-t.txt{color:var(--mut)}
-.onb-dots{display:flex;gap:8px}.onb-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.onb-dots i.on{background:var(--ink)}
+#onb{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);overflow:hidden}
+#onb::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--sa-b);background:var(--bg);z-index:3;pointer-events:none}
+.onb-hd{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:var(--sa-t) 12px 0 20px;height:calc(56px + var(--sa-t));background:var(--bg)}
+.onb-bars{flex:1;display:flex;gap:6px}.onb-bars i{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.onb-bars b{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.onb-bars i.on b{transform:scaleX(1)}
+.onb-t{min-width:64px;min-height:44px;display:grid;place-items:center;background:none;border:0;color:var(--mut);font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.onb-l{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:calc(56px + var(--sa-t)) 20px calc(20px + var(--sa-b));display:flex;flex-direction:column;background:var(--bg);overscroll-behavior:contain}
+#onb.kb .onb-l{padding-bottom:calc(36vh + var(--sa-b))}
+.onb-in{width:min(480px,100%);margin:0 auto;flex:1;display:flex;flex-direction:column;min-height:min-content}
 .onb-c{flex:1;padding:24px 0}.onb-c h1{font-size:34px;font-weight:500;letter-spacing:-.02em;margin:0 0 12px}.onb-p{color:var(--mut);font-size:17px;line-height:1.5;margin:0}
-.onb-b{display:grid;gap:8px;justify-items:center;flex:none;padding-top:12px}.onb-b .btn{width:100%}.onb-lk{justify-content:center}
-.onb-foto{display:flex;align-items:center;gap:16px;margin:8px 0 20px}.av.big{width:72px;height:72px;font-size:28px}
+.onb-c.ctr{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.onb-c.ctr h1{font-size:36px;line-height:1.12;margin:28px 0 12px}.onb-c.ctr .onb-p{max-width:300px}
+.onb-b{display:grid;gap:8px;flex:none;padding-top:12px}.onb-row{display:flex;gap:12px}.onb-row .btn{flex:1}.onb-row .btn.onb-bk{flex:none}.onb-bk{flex:none;width:52px;min-width:52px;padding:0;background:var(--card2);color:var(--ink)}.onb-lk{justify-content:center;justify-self:center}
+.onb-logo{width:84px;height:84px;border-radius:22px;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.onb-circ{position:relative;display:grid;place-items:center;width:96px;height:96px;margin:8px auto 24px;border-radius:50%;border:1.5px dashed var(--mut);color:var(--mut);cursor:pointer;overflow:hidden;background:none}
+.onb-circ.has{border-color:transparent}.onb-circ img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}.onb-circ.has svg{display:none}
+.onb-circ:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.onb-rm[hidden]{display:none}.onb-rm{justify-self:center;margin:-12px auto 16px;min-height:44px;background:none;border:0;color:var(--mut);font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:block}
+.onb-f{display:grid;gap:6px;font-size:13px;font-weight:500;color:var(--mut);margin-bottom:14px}
+.onb-f input{height:52px;border-radius:14px;border:1.5px solid transparent;background:var(--card2);padding:0 16px;color:var(--ink);font:inherit;font-size:16px;font-weight:500;width:100%;transition:border-color .25s ease;outline:0}.onb-f input:focus{border-color:var(--ink)}
+.onb-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.onb-2 .onb-f{min-width:0}
 .onb-cards{display:grid;gap:12px;margin-top:12px}
-.onb-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;text-align:left;min-height:72px;padding:16px 18px;border-radius:14px;border:0;background:var(--card2);color:var(--ink);font:inherit;font-size:17px;cursor:pointer}.onb-card b{font-weight:500}.onb-card small{font-size:13px;color:var(--mut)}
-.onb-card[aria-pressed=true]{background:var(--ink);color:var(--bg)}.onb-card[aria-pressed=true] small{color:inherit;opacity:.7}
+.onb-card{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;min-height:64px;padding:12px 16px 12px 18px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:17px;cursor:pointer;transition:border-color .2s ease,background-color .2s ease,transform .12s ease;-webkit-tap-highlight-color:transparent}
+.onb-card:active{transform:scale(.98)}.onb-card .tx{display:flex;flex-direction:column;gap:3px}.onb-card b{font-weight:500}.onb-card small{font-size:13px;color:var(--mut)}
+.onb-card[aria-pressed=true]{border-color:var(--ink);background:var(--card2)}
+.onb-ck{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;transform:scale(0);transition:transform .32s cubic-bezier(.34,1.56,.64,1)}.onb-card[aria-pressed=true] .onb-ck{transform:scale(1)}
+.onb-prot[hidden]{display:none}.onb-prot{margin-top:20px}.onb-prot.ent{animation:onbUp .45s cubic-bezier(.2,.8,.2,1) backwards}
+.onb-ok{width:96px;height:96px;color:var(--ink)}.onb-ok circle{stroke-dasharray:276.5;stroke-dashoffset:276.5;animation:onbDraw .7s cubic-bezier(.2,.8,.2,1) .25s forwards}.onb-ok path{stroke-dasharray:50;stroke-dashoffset:50;animation:onbDraw .45s cubic-bezier(.2,.8,.2,1) .85s forwards}
+@keyframes onbDraw{to{stroke-dashoffset:0}}
+@keyframes onbUp{from{opacity:0;transform:translateY(14px)}}
+@keyframes onbPop{0%{opacity:0;transform:scale(.6)}65%{opacity:1;transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes onbInF{from{opacity:0;transform:translateX(44px)}}@keyframes onbInB{from{opacity:0;transform:translateX(-44px)}}
+@keyframes onbOutF{to{opacity:0;transform:translateX(-44px)}}@keyframes onbOutB{to{opacity:0;transform:translateX(44px)}}
+@keyframes onbFade{from{opacity:0}}
+.onb-l.inF{animation:onbInF .5s cubic-bezier(.2,.8,.2,1) backwards}.onb-l.inB{animation:onbInB .5s cubic-bezier(.2,.8,.2,1) backwards}
+.onb-l.outF{animation:onbOutF .5s cubic-bezier(.2,.8,.2,1) forwards;pointer-events:none}.onb-l.outB{animation:onbOutB .5s cubic-bezier(.2,.8,.2,1) forwards;pointer-events:none}
+.onb-it{animation:onbUp .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*80ms + 120ms)}
+.onb-pop{animation:onbPop .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:.12s}
+@media (prefers-reduced-motion:reduce){
+ #onb .onb-l.inF,#onb .onb-l.inB{animation:onbFade .15s linear backwards!important}
+ #onb .onb-l.outF,#onb .onb-l.outB{animation:onbFade .15s linear reverse forwards!important}
+ #onb .onb-it,#onb .onb-pop,#onb .onb-prot.ent{animation:none!important}
+ #onb .onb-bars b,#onb .onb-ck,#onb .onb-card,#onb .onb-f input{transition:none!important}
+ #onb .onb-ok circle,#onb .onb-ok path{animation:none!important;stroke-dashoffset:0!important}
+}
+.av.big{width:72px;height:72px;font-size:28px}
 .opts{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:900px){html[data-rota=inicio] .topbar{display:none}.ini-hi{padding-top:calc(14px + var(--sa-t))}}
 .cp-pg{margin-top:16px}.cp-pg>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;font-size:14px}.cp-pg span{color:var(--mut)}.cp-pg b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
@@ -640,7 +673,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.17.7';
+const VERSAO='2026.12.17.8';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -1431,58 +1464,118 @@ function onbSalvaObjetivo(){
   salvarPerfil();return true;
 }
 function onbTreino(){
-  if(onb.trein==='prog'){criarFicha(0);fimOnb('inicio')}
-  else if(onb.trein==='meu'){criarFicha(-1);fimOnb('ficha')}
-  else fimOnb('inicio');
+  let d='inicio';
+  if(onb.trein==='prog')criarFicha(0);
+  else if(onb.trein==='meu'){criarFicha(-1);d='ficha'}
+  S.cfg.onboardOk=true;salvarPerfil();return d;
 }
-function renderOnb(){
+const ONB_CAM='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>';
+const ONB_CK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const ONB_HALT='<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>';
+function onbHaptic(){try{if(NATIVO){const h=PL('Haptics');if(h)Promise.resolve(h.impact({style:'LIGHT'})).catch(()=>{})}}catch(e){}}
+function onbPassos(){return onb.modo==='refazer'?[2,3]:[1,2,3,4]}
+function onbBarras(ix,todas){
+  const ps=onbPassos(),h=$('#onb .onb-bars');if(!h)return;
+  if(!h.children.length)h.innerHTML=ps.map(()=>'<i><b></b></i>').join('');
+  [...h.children].forEach((i,k)=>i.classList.toggle('on',todas||k<=ix));
+  h.setAttribute('aria-label',todas?'Concluído':`Passo ${ix+1} de ${ps.length}`);
+}
+function onbIt(html,i){return `<div class="onb-it" style="--i:${i}">${html}</div>`}
+function onbRolaCampo(e){
+  const c=e.target;if(!c.matches?.('input:not([type=file])'))return;
+  [300,650].forEach(ms=>setTimeout(()=>{if(document.activeElement===c)try{c.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){c.scrollIntoView()}},ms));
+}
+function onbTeclado(){
+  const el=$('#onb'),vv=window.visualViewport;if(!el||!vv)return;
+  const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  if(kb>80){el.style.height=(vv.height+vv.offsetTop)+'px';el.classList.add('kb')}else{el.style.height='';el.classList.remove('kb')}
+}
+function renderOnb(dir){
   const el=$('#onb');if(!el||!onb)return;
-  const re=onb.modo==='refazer',ps=re?[2,3]:[1,2,3,4],ix=ps.indexOf(onb.passo),ultimo=ix===ps.length-1;
-  if(onb.passo===3&&!onb.protEd){const pv=pesoValido(onb.peso);onb.prot=pv.n?arred5(1.6*pv.n):130}
-  const card=(k,l,sel,sub)=>`<button class="onb-card" data-k="${k}" aria-pressed="${sel}"><b>${esc(l)}</b>${sub?`<small>${esc(sub)}</small>`:''}</button>`;
-  let corpo='',rodape='';
-  if(onb.passo===1){
-    corpo=`<h1>Bem-vindo ao Forja</h1><p class="onb-p">Treinos, cargas e evolução do seu corpo, guardados só no seu celular.</p>`;
-    rodape=`<button class="btn hot wide" id="onb-next">Começar</button><label class="lnk onb-lk" for="obimp" style="cursor:pointer">Já tenho um backup</label><input type="file" id="obimp" hidden ${NATIVO?'':'accept=".json,application/json"'}>`;
-  }else if(onb.passo===2){
-    const foto=fotoOk(S.cfg.foto)&&!re?S.cfg.foto:(re&&fotoOk(S.cfg.foto)?S.cfg.foto:null),ini=onb.nome.trim()?esc([...onb.nome.trim()][0].toUpperCase()):'';
-    corpo=`<h1>Perfil</h1>
-     <div class="onb-foto"><div class="av big">${foto?`<img src="${esc(foto)}" alt="">`:(ini||'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>')}</div>
-      <div class="row"><label class="btn sm ghost" for="obfoto" style="cursor:pointer">Escolher foto</label>${foto?'<button class="btn sm ghost" id="onb-rmf">Remover</button>':''}</div><input id="obfoto" type="file" accept="image/*" hidden></div>
-     <label class="field">Nome<input id="ob-nome" maxlength="40" autocomplete="off" value="${esc(onb.nome)}"></label>
-     <div class="cp-in cp-metas"><label class="field">Peso (kg)<input id="ob-peso" inputmode="decimal" autocomplete="off" value="${esc(onb.peso)}"></label><label class="field">Altura (cm), opcional<input id="ob-alt" inputmode="decimal" autocomplete="off" value="${esc(onb.altura)}"></label></div>`;
-    rodape=`<button class="btn hot wide" id="onb-next">Continuar</button>`;
-  }else if(onb.passo===3){
-    corpo=`<h1>Objetivo</h1><div class="onb-cards">${card('massa','Ganhar massa',onb.obj==='massa')}${card('gordura','Perder gordura',onb.obj==='gordura')}${card('recomp','Os dois (recomposição)',onb.obj==='recomp')}</div>
-     <label class="field" style="margin-top:20px">Meta de proteína (g por dia)<input id="ob-prot" inputmode="decimal" autocomplete="off" value="${esc(tx(onb.prot))}"></label>`;
-    rodape=`<button class="btn hot wide" id="onb-next">${re?'Concluir':'Continuar'}</button>`;
-  }else{
-    corpo=`<h1>Treino</h1><div class="onb-cards">${card('prog','Usar o programa sugerido',onb.trein==='prog',MODELOS[0].n)}${card('meu','Montar o meu',onb.trein==='meu')}${card('vazio','Começar vazio',onb.trein==='vazio')}</div>`;
-    rodape=`<button class="btn hot wide" id="onb-next">Continuar</button>`;
+  const re=onb.modo==='refazer',ps=onbPassos(),fim=onb.passo==='fim',ix=fim?ps.length-1:ps.indexOf(onb.passo),ultimo=ix===ps.length-1;
+  if(!el.querySelector('.onb-hd')){
+    el.innerHTML='<div class="onb-hd"><div class="onb-bars" role="img"></div><button class="onb-t" id="onb-pular">Pular</button></div>';
+    $('#onb-pular').onclick=()=>{
+      if(!onb||onb.passo==='fim')return;
+      const i=ps.indexOf(onb.passo);
+      if(i<ps.length-1)go(1);else if(onb.modo==='refazer')fecharOnb();else{onb.trein=null;concluiOnb()}
+    };
+    el.addEventListener('focusin',onbRolaCampo);
+    if(window.visualViewport)window.visualViewport.addEventListener('resize',onbTeclado);
   }
-  el.innerHTML=`<div class="onb-in"><div class="onb-top"><button class="onb-t" id="onb-voltar" aria-label="${ix===0?'Fechar':'Voltar'}" ${ix===0&&!re?'style="visibility:hidden"':''}>${ix===0&&re?'×':ICON.left}</button>
-    <div class="onb-dots" role="img" aria-label="Passo ${ix+1} de ${ps.length}">${ps.map((_,k)=>`<i class="${k===ix?'on':''}"></i>`).join('')}</div><button class="onb-t txt" id="onb-pular">Pular</button></div>
-    <div class="onb-c">${corpo}</div><div class="onb-b">${rodape}</div></div>`;
-  el.scrollTop=0;
-  const go=d=>{onb.passo=ps[ix+d];renderOnb()};
-  $('#onb-voltar').onclick=()=>{if(ix>0)go(-1);else if(re)fecharOnb()};
-  $('#onb-pular').onclick=()=>{if(!ultimo)go(1);else if(re)fecharOnb();else onbTreino2()};
-  const onbTreino2=()=>{onb.trein=null;onbTreino()};
-  $('#onb-next').onclick=()=>{
-    if(onb.passo===1){go(1)}
+  if(onb.passo===3&&!onb.protEd){const pv=pesoValido(onb.peso);onb.prot=pv.n?arred5(1.6*pv.n):130}
+  const card=(k,l,sel,sub)=>`<button class="onb-card" data-k="${k}" aria-pressed="${sel}"><span class="tx"><b>${esc(l)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="onb-ck">${ONB_CK}</span></button>`;
+  const back=`<button class="btn onb-bk" id="onb-voltar" aria-label="${ix===0?'Fechar':'Voltar'}">${ix===0&&re?'<span aria-hidden="true" style="font-size:24px;line-height:1">×</span>':ICON.left}</button>`;
+  const temVoltar=ix>0||re;
+  const linha=txt=>temVoltar?`<div class="onb-row">${back}<button class="btn hot" id="onb-next">${txt}</button></div>`:`<button class="btn hot wide" id="onb-next">${txt}</button>`;
+  let corpo='',rodape='',cls='';
+  if(fim){
+    const pn=String(S.cfg.nome||'').trim().split(/\s+/)[0]||'';
+    corpo=onbIt('<svg class="onb-ok" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="48" cy="48" r="44" transform="rotate(-90 48 48)"/><path d="M30 49l13 13 24-27"/></svg>',0)+
+     `<div class="onb-it" style="--i:2"><h1>${re?'Perfil atualizado':(pn?'Tudo pronto, '+esc(pn):'Tudo pronto')}</h1></div>`+(re?'':onbIt('<p class="onb-p">Seu treino começa agora.</p>',3));
+    cls=' ctr';rodape=`<button class="btn hot wide" id="onb-next">${re?'Voltar aos Ajustes':'Abrir o Forja'}</button>`;
+  }else if(onb.passo===1){
+    corpo=`<div class="onb-logo onb-pop">${ONB_HALT}</div>`+onbIt('<h1>Bem-vindo<br>ao Forja</h1>',1)+onbIt('<p class="onb-p">Treinos, cargas e evolução do seu corpo, guardados só no seu celular.</p>',2);
+    cls=' ctr';rodape=`<button class="btn hot wide" id="onb-next">Começar</button><label class="lnk onb-lk" for="obimp" style="cursor:pointer">Já tenho um backup</label><input type="file" id="obimp" hidden ${NATIVO?'':'accept=".json,application/json"'}>`;
+  }else if(onb.passo===2){
+    const foto=fotoOk(S.cfg.foto)?S.cfg.foto:null;
+    corpo=onbIt('<h1>Perfil</h1>',0)+
+     onbIt(`<label class="onb-circ${foto?' has':''}" id="onb-circ" for="obfoto" tabindex="0" role="button" aria-label="Escolher foto">${foto?`<img src="${esc(foto)}" alt="">`:''}${ONB_CAM}</label><input id="obfoto" type="file" accept="image/*" hidden><button class="onb-rm" id="onb-rmf" ${foto?'':'hidden'}>Remover foto</button>`,1)+
+     onbIt(`<label class="onb-f">Nome<input id="ob-nome" maxlength="40" autocomplete="off" value="${esc(onb.nome)}"></label>`,2)+
+     onbIt(`<div class="onb-2"><label class="onb-f">Peso (kg)<input id="ob-peso" inputmode="decimal" autocomplete="off" value="${esc(onb.peso)}"></label><label class="onb-f">Altura (cm)<input id="ob-alt" inputmode="decimal" autocomplete="off" value="${esc(onb.altura)}"></label></div>`,3);
+    rodape=linha('Continuar');
+  }else if(onb.passo===3){
+    corpo=onbIt('<h1>Objetivo</h1>',0)+onbIt(`<div class="onb-cards">${card('massa','Ganhar massa',onb.obj==='massa')}${card('gordura','Perder gordura',onb.obj==='gordura')}${card('recomp','Os dois (recomposição)',onb.obj==='recomp')}</div>`,1)+
+     `<div class="onb-it" style="--i:2"><label class="onb-f onb-prot" id="onb-protw" ${onb.obj?'':'hidden'}>Meta de proteína (g por dia)<input id="ob-prot" inputmode="decimal" autocomplete="off" value="${esc(tx(onb.prot))}"></label></div>`;
+    rodape=linha(re?'Concluir':'Continuar');
+  }else{
+    corpo=onbIt('<h1>Treino</h1>',0)+onbIt(`<div class="onb-cards">${card('prog','Usar o programa sugerido',onb.trein==='prog',MODELOS[0].n)}${card('meu','Montar o meu',onb.trein==='meu')}${card('vazio','Começar vazio',onb.trein==='vazio')}</div>`,1);
+    rodape=linha('Continuar');
+  }
+  const velho=[...el.querySelectorAll('.onb-l:not(.outF):not(.outB)')];
+  const L=document.createElement('div');L.className='onb-l'+(dir>0?' inF':dir<0?' inB':'');L.dataset.passo=String(onb.passo);
+  L.innerHTML=`<div class="onb-in"><div class="onb-c${cls}">${corpo}</div><div class="onb-b">${rodape}</div></div>`;
+  velho.forEach(v=>{v.classList.remove('inF','inB');v.classList.add(dir<0?'outB':'outF');v.setAttribute('aria-hidden','true');v.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));v.querySelectorAll('button,input,label,a').forEach(x=>{x.tabIndex=-1;if('disabled'in x)x.disabled=true});setTimeout(()=>v.remove(),560)});
+  el.appendChild(L);
+  onbBarras(ix,fim);
+  const pl=$('#onb-pular');pl.style.visibility=fim?'hidden':'';pl.textContent='Pular';
+  // ligações (uma vez por tela; digitar ou escolher NÃO refaz a tela)
+  const q=s=>L.querySelector(s);
+  q('#onb-voltar')?.addEventListener('click',()=>{if(ix>0)go(-1);else if(re)fecharOnb()});
+  q('#onb-next').addEventListener('click',()=>{
+    if(fim){if(re){fecharOnb();render()}else fimOnb(onb.destino||'inicio');return}
+    if(onb.passo===1)go(1);
     else if(onb.passo===2){if(onbSalvaPerfil())go(1)}
-    else if(onb.passo===3){if(onbSalvaObjetivo()){if(re){fecharOnb();render();toast('Salvo')}else go(1)}}
-    else onbTreino();
-  };
-  el.querySelectorAll('.onb-card').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(onb.passo===3)onb.obj=k;else onb.trein=k;renderOnb()});
-  $('#ob-nome')?.addEventListener('input',e=>{onb.nome=e.target.value});
-  $('#ob-peso')?.addEventListener('input',e=>{onb.peso=e.target.value});
-  $('#ob-alt')?.addEventListener('input',e=>{onb.altura=e.target.value});
-  $('#ob-prot')?.addEventListener('input',e=>{onb.prot=e.target.value;onb.protEd=true});
-  $('#obfoto')?.addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(await trocarFoto(f))renderOnb()});
-  $('#onb-rmf')?.addEventListener('click',()=>{delete S.cfg.foto;salvarPerfil();renderOnb()});
-  $('#obimp')?.addEventListener('change',importar);
+    else if(onb.passo===3){if(onbSalvaObjetivo()){if(re)mostraFim();else go(1)}}
+    else concluiOnb();
+  });
+  L.querySelectorAll('.onb-card').forEach(b=>b.addEventListener('click',()=>{
+    const k=b.dataset.k,p3=onb.passo===3;
+    if(p3)onb.obj=k;else onb.trein=k;
+    L.querySelectorAll('.onb-card').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    onbHaptic();
+    if(p3){const w=q('#onb-protw');if(w&&w.hidden){w.hidden=false;w.classList.add('ent')}}
+  }));
+  q('#ob-nome')?.addEventListener('input',e=>{onb.nome=e.target.value});
+  q('#ob-peso')?.addEventListener('input',e=>{onb.peso=e.target.value});
+  q('#ob-alt')?.addEventListener('input',e=>{onb.altura=e.target.value});
+  q('#ob-prot')?.addEventListener('input',e=>{onb.prot=e.target.value;onb.protEd=true});
+  const circ=q('#onb-circ');
+  circ?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();q('#obfoto').click()}});
+  q('#obfoto')?.addEventListener('change',async e=>{
+    const f=e.target.files[0];e.target.value='';
+    if(!(await trocarFoto(f))||!fotoOk(S.cfg.foto))return;
+    circ.querySelector('img')?.remove();const im=document.createElement('img');im.alt='';im.src=S.cfg.foto;circ.prepend(im);circ.classList.add('has');
+    im.animate?.([{transform:'scale(.6)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.65},{transform:'scale(1)'}],{duration:450,easing:'cubic-bezier(.2,.8,.2,1)'});
+    q('#onb-rmf').hidden=false;
+  });
+  q('#onb-rmf')?.addEventListener('click',()=>{delete S.cfg.foto;salvarPerfil();circ.classList.remove('has');circ.querySelector('img')?.remove();q('#onb-rmf').hidden=true});
+  q('#obimp')?.addEventListener('change',importar);
+  L.scrollTop=0;
+  function go(d){onb.passo=ps[ps.indexOf(onb.passo)+d];renderOnb(d)}
 }
+function mostraFim(){onb.passo='fim';renderOnb(1)}
+function concluiOnb(){onb.destino=onbTreino();mostraFim()}
 function vAjustes(){
   $('#view').innerHTML=`<header class="hd"><div><h1>Ferramentas e ajustes</h1></div></header>
   <div class="tools2">
