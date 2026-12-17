@@ -53,6 +53,11 @@ Nunca mude o endereço do site nem o nome do repositório: os dados do celular f
 - No aplicativo Android, `barras()` (em `index.html`) ajusta a barra de cima (`@capacitor/status-bar`) e a de baixo (`SystemBars` do Capacitor) a cada troca: claro = fundo branco e ícones escuros; escuro = #0A0A0A e ícones claros.
 - Android: `capacitor.config.json` com fundo #FFFFFF; em `android/app/src/main/res/values/styles.xml` o tema do app é claro, com `forceDarkAllowed` falso (o Android não escurece sozinho) e a abertura (splash) branca.
 
+## Menu e textos
+- Menu de baixo (celular): o item ativo ganha uma pílula de superfície (56×32 px) atrás do ícone, com peso 600. O botão Treinar do meio ganha um anel de 2 px (a 3 px de distância) quando a tela é Treinar; no computador o mesmo anel aparece no botão Treinar do menu lateral.
+- O contorno do menu só aparece para quem usa o teclado (classe `teclado` no `<html>`, ligada ao apertar Tab/setas e desligada ao tocar).
+- Não escreva textos que só explicam como usar a tela ou dizem o óbvio. Fique com informação real (números, metas, estado), avisos importantes e a ajuda do "?".
+
 ## Regras
 1. **Não perder dados.** Os dados ficam no `localStorage` com as chaves `forja.ficha`, `forja.sessoes`, `forja.medidas`, `forja.meta`, `forja.atual`, `forja.custom` e `forja.cfg`. Não renomeie essas chaves nem os campos já existentes. Se precisar mudar o formato, converta os dados antigos ao carregar.
 2. Mantenha o app em `index.html`, sem frameworks. O site (versão web) continua sem etapa de build: abre direto da raiz. O `npm run build` existe só para montar o aplicativo Android. Os únicos arquivos extras são os do app instalável, a pasta `fonts/` e os do projeto Android, listados acima. Nada é carregado de fora da internet própria do app.
