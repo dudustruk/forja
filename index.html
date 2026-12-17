@@ -117,7 +117,6 @@ main{padding:28px var(--px) 132px;max-width:1240px;width:100%;margin-inline:auto
  <a class="nv" href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Início</a>
  <a class="nv" href="#ficha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Ficha</a>
  <a class="nv cta" href="#treino" id="navcta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg><span class="lb">Treinar</span><span class="lv" id="navtempo"></span></a>
- <a class="nv" href="#corpo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10a4 4 0 018 0"/><path d="M12 10l1.8-2"/></svg>Corpo</a>
  <a class="nv" href="#biblioteca" aria-label="Exercícios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="nm">Exercícios</span><span class="nc">Catálogo</span></a>
  <a class="nv" href="#evolucao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-5 3 3 6-8"/></svg>Evolução</a>
  <div class="navft">
@@ -339,6 +338,24 @@ body.resting main{padding-bottom:calc(252px + env(safe-area-inset-bottom))!impor
 .rest.fim .btn.big{min-height:52px;padding:0 18px;font-size:16px;font-weight:600;border-radius:14px}
 .cp-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}.cp-in .btn{grid-column:1/-1;width:100%;margin-top:6px}
 .cp-metas{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cp-hoje,#cp-med{scroll-margin-top:12px}
+.ini-hi{display:flex;align-items:center;gap:12px;margin-bottom:20px}.ini-hi>div:nth-child(2){flex:1;min-width:0}
+.ini-hi b{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ini-hi span{display:block;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ini-hi .gear{flex:none}
+.av{width:44px;height:44px;border-radius:50%;flex:none;background:var(--card2);display:grid;place-items:center;font-size:17px;font-weight:500;color:var(--ink);overflow:hidden}.av img{width:100%;height:100%;object-fit:cover;display:block}
+.perfil{display:flex;align-items:flex-end;gap:12px}
+.gr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.tl{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:116px;padding:16px;border-radius:14px;border:0;background:var(--card2);color:var(--ink);font:inherit;cursor:pointer;overflow:hidden;min-width:0}
+.tl-l{font-size:13px;font-weight:500;color:var(--mut)}
+.tl-n{display:flex;align-items:baseline;gap:4px;font-size:40px;font-weight:400;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl-n small{font-size:13px;font-weight:400;letter-spacing:0;color:var(--mut)}
+.tl-r{align-items:center;gap:10px}.tl-r .ring{flex:none}
+.tl-s{margin-top:auto;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl .bar{width:100%;margin-top:auto}
+.tl-dot{position:absolute;top:14px;right:14px;width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.ini2{margin-top:20px}
+@media(max-width:900px){html[data-rota=inicio] .topbar{display:none}.ini-hi{padding-top:calc(14px + env(safe-area-inset-top))}}
 .cp-pg{margin-top:16px}.cp-pg>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;font-size:14px}.cp-pg span{color:var(--mut)}.cp-pg b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
 .cp-ini .cp-pg{margin-top:0}.cp-ini .btn.sm{margin-left:auto}
 .cp-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 16px;flex-wrap:wrap}
@@ -605,7 +622,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.17.5';
+const VERSAO='2026.12.17.6';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -715,14 +732,16 @@ function marcar(i,k,on){
 function estimativa(d){return Math.round(d.itens.reduce((a,i)=>a+(+i.series||3)*((+i.desc||60)+40),0)/60)}
 
 // ===== rotas =====
-const ROTAS=['inicio','treino','ficha','corpo','biblioteca','evolucao','ajustes'];
+const ROTAS=['inicio','treino','ficha','biblioteca','evolucao','ajustes'];
 let rota='inicio';
 function render(){
-  const h=location.hash.slice(1);rota=ROTAS.includes(h)?h:'inicio';
+  const h=location.hash.slice(1);
+  if(h==='corpo'){evoTab='corpo';location.replace('#evolucao');return}
+  rota=ROTAS.includes(h)?h:'inicio';document.documentElement.dataset.rota=rota;
   document.querySelectorAll('#nav a.nv').forEach(a=>{if(a.getAttribute('href')==='#'+rota)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('#navcta').classList.toggle('live',!!S.atual);
   if(rota!=='treino')prevDia=null;
-  ({inicio:vInicio,treino:vTreino,ficha:vFicha,corpo:vCorpo,biblioteca:vBib,evolucao:vEvo,ajustes:vAjustes})[rota]();completo();
+  ({inicio:vInicio,treino:vTreino,ficha:vFicha,biblioteca:vBib,evolucao:vEvo,ajustes:vAjustes})[rota]();completo();
   tela(!!S.atual);relogio();
 }
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
@@ -772,13 +791,14 @@ function vInicio(){
    :prox?`<p class="ini-dt">${esc(dl)} · próximo treino</p><div class="ini-h"><h1>${esc(prox.titulo)}</h1><span>Treino ${esc(prox.nome)}</span></div><p class="ini-s">${ex.length} exercícios · ${nser} séries · cerca de ${estimativa(prox)} min</p><button class="btn hot go" data-a="iniciar" data-d="${esc(prox.id)}">${ICON.play} Começar treino</button><a class="lnk" href="#treino">Escolher outro treino</a>`
    :`<p class="ini-dt">${esc(dl)}</p><h1 style="margin-top:6px">Monte sua ficha</h1><p class="ini-s">Adicione exercícios para começar a treinar.</p><a class="btn hot go" href="#ficha">Abrir ficha</a>`;
   v.innerHTML=`<div class="ini">
-  <section>${topo}
-   <div class="seg" aria-label="Atalhos"><a href="#ficha">Ficha</a><button data-a="goevo" data-k="historico">Histórico</button><button data-a="goevo" data-k="corpo">Medidas</button><button data-a="goanil">Anilhas</button></div>
+  ${cabecalhoInicio()}
+  <section>${topo}</section>
+  ${gradeInicio(qt,meta)}
+  <section class="ini2">
+   <div class="seg" aria-label="Atalhos"><a href="#ficha">Ficha</a><button data-a="goevo" data-k="historico">Histórico</button><button data-a="gocorpo" data-r="med">Medidas</button><button data-a="goanil">Anilhas</button></div>
    <div class="wkc">${sem.map((d,i)=>`<div class="${feitos.has(d)?'on':''} ${d===hoje()?'td':''}"><span>${nomes[i]}</span><i>${+d.slice(8)}</i></div>`).join('')}</div>
-   <div class="wkm"><div class="bar" style="flex:1"><i style="width:${Math.min(100,qt/meta*100)}%"></i></div><span><b>${qt}</b> de ${meta} na semana</span></div>
   </section>
   ${avisoBk?`<div class="bk" role="note"><span class="ic">${ICON.dl}</span><p>${dbk==null?'Você ainda não fez backup dos seus treinos.':'Faz '+dbk+' dias desde o seu último backup.'}</p><button class="btn sm hot" data-a="exportar">Fazer backup agora</button></div>`:''}
-  ${cardCorpoInicio()}
   ${secCarga(prox)}
   <div class="q3"><div><span>Treinos</span><b>${S.sessoes.length}</b></div><div><span>Semanas na meta</span><b>${sequencia()}</b></div><div><span>Volume em 7 dias</span><b>${fmtN(volume(7))} <small>kg</small></b></div></div>
   ${pesoM[0]?`<p class="ini-s" style="margin-top:12px">Peso corporal: <b style="color:var(--ink)">${fmtN(pesoM[0].peso)} kg</b></p>`:''}
@@ -1174,7 +1194,7 @@ const cpVals=f=>({peso:f.querySelector('#cp-peso').value,kcal:f.querySelector('#
 function salvarCorpo(d,vals){
   const r=lerCampos(vals);if(r.erro){toast(r.erro);return false}
   S.corpo=corpoLimpo([...S.corpo.filter(x=>x.d!==d),{d,...r.reg}]);persistLocal();return true}
-function vCorpo(){
+function corpoHtml(){
   CPG.clear();
   const h=hoje(),hr=S.corpo.find(r=>r.d===h)||{},rs=resumoPeso(S.corpo,h),ge=gastoEstimado(S.corpo,h),mk=metaKcal();
   const m7k=media7(S.corpo,h,'kcal'),m7p=media7(S.corpo,h,'prot'),ult=rs.atual;
@@ -1183,8 +1203,7 @@ function vCorpo(){
     <div class="cp-lin"><span>${ge.deficit>=0?'Déficit médio':'Superávit médio'}</span><b>~${fmtN(r10(Math.abs(ge.deficit)))} kcal/dia</b></div><p class="mut" style="font-size:12px;margin:0">Estimativa, a partir dos últimos 28 dias</p>`
     :`<p class="mut" style="margin:0;font-size:14px">Gasto estimado: faltam ${ge.falta} ${ge.falta===1?'dia':'dias'} de registro</p>`;
   const hist=[...S.corpo].reverse().slice(0,30);
-  $('#view').innerHTML=`<header class="hd"><div><h1>Corpo</h1></div></header>
-  <section class="cp-hoje"><header class="hd" style="margin-bottom:12px"><h3>Hoje</h3><span class="mut" style="font-size:13px">${esc(cap(fmtDL(h)))}</span></header>
+  return`<section class="cp-hoje" id="cp-hoje"><header class="hd" style="margin-bottom:12px"><h3>Hoje</h3><span class="mut" style="font-size:13px">${esc(cap(fmtDL(h)))}</span></header>
    <form id="cp-f" class="cp-in" novalidate>${cpCampos(hr)}<button class="btn hot">Salvar</button></form>
    ${cpBarra('Proteína',hr.prot,metaProt(),'g')}${mk?cpBarra('Calorias',hr.kcal,mk,'kcal'):''}</section>
   <section class="isec"><div class="cp-top"><div class="cp-big">${ult?fmt1(ult.t):'–'}<small>kg</small></div>
@@ -1197,24 +1216,49 @@ function vCorpo(){
   <section class="isec"><header class="hd"><h3>Histórico</h3></header>
    ${hist.length?`<div class="lst">${hist.map(r=>`<div class="cp-row"><div><b>${esc(fmtD(r.d))}</b><span>${[r.peso!=null?esc(fmtN(r.peso))+' kg':'',r.kcal!=null?esc(fmtN(r.kcal))+' kcal':'',r.prot!=null?esc(fmtN(r.prot))+' g':''].filter(Boolean).join(' · ')}</span></div>
      <button class="ib" data-a="cpedit" data-d="${esc(r.d)}" aria-label="Editar ${esc(fmtD(r.d))}">${ICON.edit}</button><button class="ib" data-a="cpdel" data-d="${esc(r.d)}" aria-label="Apagar ${esc(fmtD(r.d))}">${ICON.del}</button></div>`).join('')}</div>`:'<p class="mut" style="margin:0">Nenhum registro ainda</p>'}</section>`;
-  $('#cp-f').addEventListener('submit',e=>{e.preventDefault();if(salvarCorpo(hoje(),cpVals(e.currentTarget))){toast('Salvo');vCorpo()}});
 }
+function corpoLigar(){
+  $('#cp-f')?.addEventListener('submit',e=>{e.preventDefault();if(salvarCorpo(hoje(),cpVals(e.currentTarget))){toast('Salvo');vEvo()}});
+}
+// abre Evolução > Corpo e rola até o cartão "Hoje" (r='hoje') ou até as medidas (r='med')
+let rolarPara=null;
+function irCorpo(r){evoTab='corpo';rolarPara=r||'hoje';if(rota==='evolucao')vEvo();else location.hash='evolucao'}
 function cpEditar(d){
   const r=S.corpo.find(x=>x.d===d);if(!r)return;
   abrir(`<header><h2>${esc(cap(fmtDL(d)))}</h2><button class="x" data-a="fechar" aria-label="Fechar">×</button></header>
    <form id="cp-e" class="cp-in" novalidate>${cpCampos(r)}<button class="btn hot">Salvar</button></form>`);
-  $('#cp-e').addEventListener('submit',e=>{e.preventDefault();if(salvarCorpo(d,cpVals(e.currentTarget))){fechar();toast('Salvo');if(rota==='corpo')vCorpo()}});
+  $('#cp-e').addEventListener('submit',e=>{e.preventDefault();if(salvarCorpo(d,cpVals(e.currentTarget))){fechar();toast('Salvo');if(rota==='evolucao')vEvo()}});
 }
 // cartões do Início: proteína de hoje e lembrete da cintura
 const CINTURA_DIAS=14;
-function cinturaPendente(){
-  const h=hoje();if(S.cfg.cinturaAdiada&&h<S.cfg.cinturaAdiada)return false;
-  const u=[...S.medidas].filter(m=>num(m.cintura)!=null&&dataOk(String(m.data).slice(0,10))).sort((a,b)=>b.data.localeCompare(a.data))[0];
-  return!u||dnum(h)-dnum(u.data.slice(0,10))>CINTURA_DIAS}
-function cardCorpoInicio(){
-  const h=hoje(),hr=S.corpo.find(r=>r.d===h);
-  return`${cinturaPendente()?`<div class="bk" role="note"><span class="ic">${ICON.ruler}</span><p>Hora de medir a cintura</p><button class="btn sm hot" data-a="goevo" data-k="corpo">Medir</button><button class="btn sm ghost" data-a="cinturadepois">Depois</button></div>`:''}
-  <section class="isec cp-ini"><div class="hd" style="margin-bottom:8px"><h3>Proteína hoje</h3>${hr?'':'<a class="btn sm hot" href="#corpo">Registrar hoje</a>'}</div>${cpBarra('',hr?.prot,metaProt(),'g')}</section>`}
+function cinturaInfo(){
+  const l=S.medidas.filter(m=>num(m.cintura)!=null&&dataOk(String(m.data).slice(0,10))).sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+  const u=l.at(-1),pr=l.at(-2),pend=!u||dnum(hoje())-dnum(String(u.data).slice(0,10))>CINTURA_DIAS;
+  let v=null;
+  if(u&&pr){const d=Math.round((num(u.cintura)-num(pr.cintura))*10)/10,dias=dnum(String(u.data).slice(0,10))-dnum(String(pr.data).slice(0,10));v={d,dias}}
+  return{u,pend,v}}
+const fotoOk=f=>typeof f==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f);
+function avatarHtml(){
+  const n=String(S.cfg.nome||'').trim();
+  if(fotoOk(S.cfg.foto))return`<img src="${esc(S.cfg.foto)}" alt="">`;
+  if(n)return esc([...n][0].toUpperCase());
+  return'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>'}
+function cabecalhoInicio(){
+  const n=String(S.cfg.nome||'').trim();
+  return`<header class="ini-hi"><div class="av">${avatarHtml()}</div><div><b>${n?'Olá, '+esc(n):'Olá'}</b><span>${esc(cap(fmtDL(hoje())))}</span></div>
+   <a class="gear" href="#ajustes" aria-label="Ferramentas e ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></a></header>`}
+function gradeInicio(qt,meta){
+  const h=hoje(),rs=resumoPeso(S.corpo,h),hr=S.corpo.find(r=>r.d===h),ci=cinturaInfo(),mp=metaProt();
+  const frac=Math.min(1,qt/(meta||1)),C=2*Math.PI*24;
+  const pesoS=rs.sem?`<span class="tl-s">${rs.selo==='bom'?`<span class="selo">${sgn(rs.sem.kg)} kg/sem</span>`:`${sgn(rs.sem.kg)} kg/sem`}</span>`:'';
+  const cintS=ci.pend?'<span class="tl-s" style="color:var(--ink);font-weight:500">Medir</span>'
+    :ci.v?`<span class="tl-s">${(()=>{const tx_=(ci.v.d>0?'+':ci.v.d<0?'−':'')+fmtN(Math.abs(ci.v.d))+' cm'+(ci.v.dias>0?' em '+(ci.v.dias<14?ci.v.dias+' d':Math.round(ci.v.dias/7)+' sem'):'');return ci.v.d<0?`<span class="selo">${tx_}</span>`:tx_})()}</span>`:'';
+  return`<div class="gr">
+   <button class="tl" data-a="gocorpo" data-r="hoje"><span class="tl-l">Peso</span><span class="tl-n">${rs.atual?fmt1(rs.atual.t)+'<small>kg</small>':'—'}</span>${pesoS}</button>
+   <button class="tl" data-a="goevo" data-k="historico"><span class="tl-l">Semana</span><span class="tl-n tl-r"><svg class="ring" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="28" cy="28" r="24" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 28 28)"/><text x="28" y="34" text-anchor="middle" font-size="18" font-weight="500" fill="var(--ink)">${qt}</text></svg><small>de ${meta}</small></span></button>
+   <button class="tl" data-a="gocorpo" data-r="hoje"><span class="tl-l">Proteína</span><span class="tl-n">${hr&&hr.prot!=null?fmtN(hr.prot):'—'}<small>/ ${fmtN(mp)} g</small></span><div class="bar"><i style="width:${Math.min(100,(hr?.prot||0)/mp*100)}%"></i></div></button>
+   <button class="tl" data-a="gocorpo" data-r="med"><span class="tl-l">Cintura</span>${ci.pend?'<i class="tl-dot" aria-hidden="true"></i>':''}<span class="tl-n">${ci.u?fmtN(num(ci.u.cintura))+'<small>cm</small>':'—'}</span>${cintS}</button>
+  </div>`}
 
 // ===== Evolução =====
 let exSel='',evoTab='geral',metr='max',medSel='cintura';
@@ -1258,7 +1302,8 @@ function vEvo(){
   }else if(evoTab==='corpo'){
     const med=[...S.medidas].sort((a,b)=>a.data.localeCompare(b.data));
     const comV=med.filter(m=>num(m[medSel])!=null),dif=comV.length>1?num(comV.at(-1)[medSel])-num(comV[0][medSel]):null;
-    h+=`<section class="card panel"><div class="hd"><div><h3>Medidas corporais</h3>${dif!=null?`<span class="mut" style="font-size:14px">${dif>0?'+':''}${fmtN(dif)} desde ${esc(fmtD(comV[0].data))}</span>`:''}</div><button class="btn sm hot" data-a="novamedida">${ICON.plus} Registrar medidas</button></div>
+    h+=corpoHtml();
+    h+=`<section class="card panel sec" id="cp-med"><div class="hd"><div><h3>Medidas corporais</h3>${dif!=null?`<span class="mut" style="font-size:14px">${dif>0?'+':''}${fmtN(dif)} desde ${esc(fmtD(comV[0].data))}</span>`:''}</div><button class="btn sm hot" data-a="novamedida">${ICON.plus} Registrar medidas</button></div>
      <div class="scroll" style="margin-bottom:12px">${CAMPOS.map(([k,l])=>`<button class="chip" data-a="msel" data-k="${k}" aria-pressed="${k===medSel}">${l}</button>`).join('')}</div>
      ${linha(comV.map(m=>({x:m.data,y:num(m[medSel])})),medSel==='peso'?'kg':medSel==='gordura'?'%':'cm')}
      ${med.length?`<table class="tb stack" style="margin-top:16px"><thead><tr><th>Data</th>${CAMPOS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${[...med].reverse().map(m=>`<tr><td>${esc(fmtD(m.data))}</td>${CAMPOS.map(([k])=>`<td>${m[k]!=null&&m[k]!==''?esc(fmtN(num(m[k]))):''}</td>`).join('')}<td><button class="ib" data-a="delmed" data-id="${esc(m.id)}" aria-label="Apagar registro">${ICON.del}</button></td></tr>`).join('')}</tbody></table>`:''}
@@ -1271,6 +1316,8 @@ function vEvo(){
   }
   $('#view').innerHTML=h;
   $('#exsel')?.addEventListener('change',e=>{exSel=e.target.value;vEvo()});
+  corpoLigar();
+  if(rolarPara){const id=evoTab==='corpo'?(rolarPara==='med'?'cp-med':'cp-hoje'):null;rolarPara=null;if(id)requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'start'}))}
 }
 function formMedida(){
   const ult=[...S.medidas].sort((a,b)=>b.data.localeCompare(a.data))[0]||{};
@@ -1304,12 +1351,31 @@ function painelAnilhas(kg){
   return`<div class="row"><label class="field" style="flex:1;min-width:130px">Carga total (kg)<input id="pl-kg" inputmode="decimal" value="${esc(kg??'')}" placeholder="Ex.: 60"></label><label class="field" style="width:130px">Barra (kg)<select id="pl-bar">${[20,15,10,8].map(b=>`<option ${b==S.cfg.barra?'selected':''}>${b}</option>`).join('')}</select></label></div><div id="pl-out"></div>`;
 }
 function ligarAnilhas(){['pl-kg','pl-bar'].forEach(id=>$('#'+id)?.addEventListener('input',desenhaAnilhas));desenhaAnilhas()}
+async function escolherFoto(f){
+  try{
+    if(!f||!/^image\//.test(f.type))throw 0;
+    const url=URL.createObjectURL(f);
+    const img=await new Promise((ok,er)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=er;i.src=url});
+    URL.revokeObjectURL(url);
+    const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw 0;
+    const l=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=256;
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);g.drawImage(img,(w-l)/2,(h-l)/2,l,l,0,0,256,256);
+    const d=c.toDataURL('image/jpeg',.8);
+    if(!fotoOk(d)||d.length>150000)throw 0;
+    const novo={...S.cfg,foto:d};
+    try{localStorage.setItem('forja.cfg',JSON.stringify(novo))}catch(e){toast('Sem espaço para a foto. A anterior foi mantida.');return}
+    S.cfg=novo;salvarPerfil();vAjustes();
+  }catch(e){toast('Não consegui usar essa foto.')}
+}
 function vAjustes(){
   $('#view').innerHTML=`<header class="hd"><div><h1>Ferramentas e ajustes</h1></div></header>
   <div class="tools2">
    <section class="card panel" id="sec-anilhas"><h3>Calculadora de anilhas</h3>${painelAnilhas(60)}</section>
    <section class="card panel"><h3>Calculadora de 1RM</h3><div class="row"><label class="field" style="flex:1">Carga (kg)<input id="rm-kg" inputmode="decimal" value="60"></label><label class="field" style="flex:1">Repetições<input id="rm-r" inputmode="numeric" value="8"></label></div><div id="rm-out"></div></section>
   </div>
+  <section class="card panel sec" id="sec-perfil"><h3 style="margin-bottom:12px">Perfil</h3>
+   <div class="perfil"><div class="av">${avatarHtml()}</div><label class="field" style="flex:1;min-width:0">Nome<input id="cfg-nome" maxlength="40" autocomplete="off" value="${esc(S.cfg.nome||'')}"></label></div>
+   <div class="row" style="margin-top:12px"><label class="btn ghost" for="cfg-foto" style="cursor:pointer">Escolher foto</label><input id="cfg-foto" type="file" accept="image/*" hidden>${fotoOk(S.cfg.foto)?'<button class="btn ghost" data-a="rmfoto">Remover foto</button>':''}</div></section>
   <section class="card panel sec" id="sec-aparencia"><h3 style="margin-bottom:12px">Aparência</h3>
    <div class="seg" role="group" aria-label="Aparência" style="margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))">${[['claro','Claro'],['escuro','Escuro'],['auto','Seguir o celular']].map(([k,l])=>`<button data-a="tema" data-k="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join('')}</div></section>
   <section class="card panel sec" id="sec-metas"><h3 style="margin-bottom:12px">Metas do corpo</h3>
@@ -1335,6 +1401,8 @@ function vAjustes(){
   painelBloq();ligarAnilhas();['rm-kg','rm-r'].forEach(id=>$('#'+id).addEventListener('input',desenha1RM));desenha1RM();
   document.querySelectorAll('[data-cfg]').forEach(c=>c.addEventListener('change',()=>{S.cfg[c.dataset.cfg]=c.checked;salvarPerfil();tela(!!S.atual)}));
   $('#cfg-barra').addEventListener('change',e=>{S.cfg.barra=+e.target.value;salvarPerfil()});
+  $('#cfg-nome').addEventListener('change',e=>{S.cfg.nome=e.target.value.trim().slice(0,40);salvarPerfil()});
+  $('#cfg-foto').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';escolherFoto(f)});
   $('#cfg-mprot').addEventListener('change',e=>{const n=/^\d+([.,]\d+)?$/.test(e.target.value.trim())?num(e.target.value):null;
     if(n>0&&n<=500){S.cfg.metaProt=n;salvarPerfil()}else{toast('A meta de proteína deve ficar entre 1 e 500 g');e.target.value=tx(metaProt())}});
   $('#cfg-mkcal').addEventListener('change',e=>{const r=e.target.value.trim();if(r===''){S.cfg.metaKcal=null;salvarPerfil();return}
@@ -1461,10 +1529,11 @@ document.addEventListener('click',ev=>{
    testevib:testeVib,
    concluir:()=>confirma('Concluir o treino e salvar as séries marcadas?',concluir,'Concluir'),
    descartar:()=>confirma('Descartar este treino? As séries marcadas não serão salvas.',()=>{S.atual=null;salvarAtual();fimDescanso();render()},'Descartar'),
-   cpper:()=>{corpoSem=+b.dataset.k;vCorpo()},
+   cpper:()=>{corpoSem=+b.dataset.k;vEvo()},
+   gocorpo:()=>irCorpo(b.dataset.r),
    cpedit:()=>cpEditar(b.dataset.d),
-   cpdel:()=>{const d=b.dataset.d;confirma('Apagar o registro de '+fmtD(d)+'?',()=>{S.corpo=S.corpo.filter(x=>x.d!==d);persistLocal();vCorpo()},'Apagar')},
-   cinturadepois:()=>{S.cfg.cinturaAdiada=dstr(dnum(hoje())+2);salvarPerfil();vInicio()},
+   cpdel:()=>{const d=b.dataset.d;confirma('Apagar o registro de '+fmtD(d)+'?',()=>{S.corpo=S.corpo.filter(x=>x.d!==d);persistLocal();vEvo()},'Apagar')},
+   rmfoto:()=>{delete S.cfg.foto;salvarPerfil();vAjustes()},
    novamedida:formMedida,
    tab:()=>{evoTab=b.dataset.k;vEvo()},
    goevo:()=>{evoTab=b.dataset.k;if(rota==='evolucao')vEvo();else location.hash='evolucao'},

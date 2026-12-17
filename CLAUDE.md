@@ -59,13 +59,19 @@ Nunca mude o endereço do site nem o nome do repositório: os dados do celular f
 - Android: `capacitor.config.json` com fundo #FFFFFF; em `android/app/src/main/res/values/styles.xml` o tema do app é claro, com `forceDarkAllowed` falso (o Android não escurece sozinho) e a abertura (splash) branca.
 
 ## Corpo (peso, calorias e proteína)
-- Tela `#corpo`, sexto item do menu (depois de Treinar). Na barra de baixo do celular, "Exercícios" aparece como "Catálogo" para caber em 360 px (na lateral do computador continua "Exercícios").
+- A tela do Corpo fica **dentro de Evolução, na aba "Corpo"**: no topo peso/calorias/proteína (cartão "Hoje" `#cp-hoje`, gráfico, tendência, médias, histórico), embaixo as medidas (`#cp-med`). Não existe item "Corpo" no menu; o endereço antigo `#corpo` redireciona para Evolução > Corpo. `irCorpo('hoje'|'med')` abre essa aba e rola até o cartão "Hoje" ou até as medidas. O código é `corpoHtml()` + `corpoLigar()` (chamados por `vEvo`).
 - Dados em `forja.corpo`: lista de `{d:"AAAA-MM-DD", peso, kcal, prot}` (cada um pode ser `null`), um registro por dia (salvar de novo no mesmo dia edita). O dia é sempre a data local do celular (`hoje()`), nunca UTC. Limites: peso 30–300 kg, kcal 0–10000, proteína 0–500 g.
 - **O peso é registrado só na tela Corpo.** O formulário de medidas (Evolução > Corpo) não tem mais o campo de peso; os pesos antigos de `forja.medidas` continuam intactos e aparecem na tabela/gráfico antigos.
 - Na primeira abertura desta versão, `migrarPesos()` COPIA os pesos de `forja.medidas` para `forja.corpo` (só em datas sem registro) e marca `S.cfg.corpoMigrado`. Restaurar backup antigo (sem `corpo`) também copia os pesos das medidas, sem sobrescrever datas existentes.
 - `S.cfg` ganhou `metaProt` (padrão 130), `metaKcal` (opcional), `cinturaAdiada` (data até quando o lembrete da cintura fica escondido) e `corpoMigrado`.
 - Contas puras (sem tela) ficam juntas antes de `// ===== dados =====`: `tendencia` (média móvel exponencial, fator `CORPO_ALFA=0.2`), `resumoPeso`, `gastoEstimado` (7700 kcal/kg), `media7`, `lerCampos`, `corpoLimpo`, `copiarPesos`. Expostas em `window.FORJA_CORPO` só para testes.
-- Início: cartão "Proteína hoje" e lembrete "Hora de medir a cintura" (última cintura com mais de 14 dias ou inexistente; "Depois" esconde por 2 dias).
+- `cinturaAdiada` continua no `cfg` mas **não é mais usado** (o botão "Depois" foi removido).
+
+## Início e perfil
+- Menu de baixo com 5 itens: Início, Ficha, Treinar (botão central), Catálogo, Evolução. Na barra de baixo do celular "Exercícios" aparece como "Catálogo" (no computador, na lateral, continua "Exercícios"). Ajustes fica na engrenagem.
+- Ordem do Início: cabeçalho (foto ou inicial ou ícone, "Olá, {nome}", data por extenso, engrenagem; no celular o `.topbar` fica escondido só no Início, por `html[data-rota=inicio]`), próximo treino, grade 2×2 (`gradeInicio()`), atalhos, calendário da semana, evolução de carga, resumos, treinos, recuperação, recordes.
+- Grade: **Peso** (tendência + kg/sem, selo verde só no ritmo bom; abre Evolução > Corpo no "Hoje"), **Semana** (anel com treinos feitos / meta; abre Histórico), **Proteína** (hoje / meta com barra; abre o "Hoje"), **Cintura** (última + variação desde a anterior, selo verde se diminuiu; com a última medida há mais de 14 dias ou sem medidas aparece um ponto preto e "Medir"; abre as medidas). Sem dados mostram "—".
+- Perfil: `S.cfg.nome` (texto, até 40) e `S.cfg.foto` (data URL JPEG 256×256, qualidade 0,8, uns 10–30 KB). Seção "Perfil" em Ferramentas e ajustes. `escolherFoto()` recorta o centro quadrado, e só troca a foto se o `localStorage` aceitar; sem espaço ou arquivo inválido mantém a anterior e avisa. Nome e foto entram no backup junto com o `cfg`. Nome sempre passa por `esc()`; a foto só é usada se `fotoOk()` (data URL de imagem).
 
 ## Menu e textos
 - Menu de baixo (celular): o item ativo ganha uma pílula de superfície (56×32 px) atrás do ícone, com peso 600. O botão Treinar do meio ganha um anel de 2 px (a 3 px de distância) quando a tela é Treinar; no computador o mesmo anel aparece no botão Treinar do menu lateral.
