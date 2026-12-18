@@ -280,6 +280,8 @@ ol.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;
 .sets{width:100%;border-collapse:separate;border-spacing:0 2px}
 .sets th{font-size:11px;color:var(--mut);font-weight:500;text-align:center;padding:4px}
 .sets td{padding:0 2px;text-align:center;position:relative;height:44px}
+.via-av{display:block;width:100%;text-align:left;min-height:44px;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:var(--card2);color:var(--ink);font-size:14px;font-weight:500}.via-av[hidden]{display:none}
+.sets tr.via td{background:var(--card2)}.cp-r{padding:12px 0;border-bottom:1px solid var(--line)}.cp-r b{display:block;font-weight:600}.cp-r .mut{display:block;font-size:13px;margin:2px 0 8px}.cp-r .btn{margin-top:8px}
 .sets tr.cur td{background:var(--card2)}.sets tr.cur td:first-child{border-radius:10px 0 0 10px}.sets tr.cur td:last-child{border-radius:0 10px 10px 0}
 .sets input{width:100%;max-width:84px;min-height:44px;border-radius:10px;border:0;background:none;text-align:center;padding:0 4px;font-weight:600;color:var(--ink)}
 .sets input:focus{box-shadow:inset 0 0 0 1.5px var(--ink);outline:0}
@@ -576,7 +578,8 @@ let avisoLs=0;
 const lsSet=(k,v)=>{try{localStorage.setItem('forja.'+k,JSON.stringify(v))}catch(e){const t=Date.now();if(t-avisoLs>60000){avisoLs=t;try{toast('Não consegui salvar neste navegador. Faça um backup em Ferramentas e ajustes.')}catch(_){}}}};
 const clean=o=>JSON.parse(JSON.stringify(o));
 const e1=(kg,r)=>{kg=num(kg);r=num(r);if(!kg||!r)return 0;return r<=1?kg:kg*(1+Math.min(r,15)/30)};
-const work=s=>s.ok&&s.tipo!=='a';
+const work=s=>s.ok&&s.tipo!=='a'&&!s.viaNotif;   // série feita pela notificação ainda sem números não é dado real
+const semNum=s=>!!s&&!!s.viaNotif&&!((num(s.reps)||0)>0);
 const REPT=/\d\s*(s|seg|segs|min)\b/i;
 const emTempo=(id,reps)=>REPT.test(String(reps??''))||REPT.test(String(EXM[id]?.sr||''));
 const repsTxt=r=>/[a-z]/i.test(String(r))?String(r):r+' reps';
@@ -712,7 +715,7 @@ window.FORJA_CARDIO={cdLer,cdVel,cdFmtVel,cdPeso,cdEst,cdMontar,cdLimpa,cdSem,cd
 // ===== séries da semana e gráfico de carga (contas puras, sem tela; em window.FORJA_SER só para testes) =====
 const SR_PAD=10;
 const srMeta=c=>{const n=Math.round(num(c?.metaSeries));return n>=1&&n<=50?n:SR_PAD};   // sem o campo (ou inválido) vale 10
-const srFeita=x=>!!x&&!!x.ok&&x.tipo!=='a'&&(num(x.reps)||0)>0;                         // série feita: marcada, com repetições, sem aquecimento
+const srFeita=x=>!!x&&!!x.ok&&!x.viaNotif&&x.tipo!=='a'&&(num(x.reps)||0)>0;                         // série feita: marcada, com repetições, sem aquecimento
 const srSemIni=d=>dstr(cdSem(String(d).slice(0,10)));                                   // segunda-feira da semana de d (datas locais AAAA-MM-DD)
 const srSemFim=ini=>dstr(dnum(ini)+6);
 const srSemMov=(d,off)=>dstr(dnum(srSemIni(d))+7*off);
@@ -990,7 +993,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.18.21';
+const VERSAO='2026.12.18.22';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -1095,6 +1098,7 @@ function painel(it,i,k,nw){
 }
 function marcar(i,k,on){
   const it=S.atual.itens[i],s=it.series[k];
+  if(!on&&s.viaNotif){if(!((num(s.reps)||0)>0)&&s.sug){s.kg=s.sug.kg;s.reps=s.sug.reps}delete s.viaNotif;delete s.sug;delete s.tn}   // desmarcar uma série da notificação devolve a sugestão
   s.ok=on;s.pr=0;
   if(s.ok&&s.tipo!=='a'){const best=bestE1(it.ex),cur=e1(s.kg,s.reps),sb=Math.max(0,...it.series.filter(x=>x!==s&&work(x)).map(x=>e1(x.kg,x.reps)));if(!emTempo(it.ex,it.reps)&&best>0&&cur>best&&cur>sb){s.pr=1;toast(`Novo recorde em ${EXM[it.ex]?.n}: ${fmtN(num(s.kg))} kg × ${fmtN(num(s.reps))}!`,'pr')}}
   salvarAtual();
@@ -1479,6 +1483,28 @@ function iniciar(diaId){
 }
 const TIPOS=[undefined,'a','d','f'],TIPOL={a:'A',d:'D',f:'F'},TIPON={n:'normal',a:'aquecimento',d:'drop set',f:'até a falha'};
 function volAtual(a){return a.itens.reduce((t,i)=>emTempo(i.ex,i.reps)?t:t+i.series.filter(work).reduce((b,x)=>b+(num(x.kg)||0)*(num(x.reps)||0),0),0)}
+// ===== séries feitas pela notificação (viaNotif): ficam sem números até o usuário completar =====
+const viaTotal=a=>a?a.itens.reduce((n,it)=>n+it.series.filter(semNum).length,0):0;
+const viaTxtAviso=n=>`${n} ${n===1?'série feita':'séries feitas'} pela notificação. Complete os números.`;
+const viaAviso=a=>{const n=viaTotal(a);return`<button class="via-av" id="via-av" data-a="completar" ${n?'':'hidden'}>${n?viaTxtAviso(n):''}</button>`};
+function viaAtualiza(){const b=$('#via-av');if(!b||!S.atual)return;const n=viaTotal(S.atual);b.hidden=!n;b.textContent=n?viaTxtAviso(n):''}
+function compLinhas(){const a=S.atual;if(!a)return'';
+  const l=a.itens.flatMap((it,i)=>it.series.map((s,k)=>({it,i,s,k})).filter(x=>semNum(x.s)));
+  if(!l.length)return'<p class="mut" style="margin:0">Todas as séries já têm números.</p>';
+  return l.map(({it,i,s,k})=>{const e=EXM[it.ex],sg=s.sug||{},tm=emTempo(it.ex,it.reps),pode=(num(sg.reps)||0)>0;
+    return`<div class="cp-r"><b>${esc(e?.n||it.ex)}</b><span class="mut">${esc(ntSerie(it,k).replace(/^./,c=>c.toUpperCase()))}${pode?' · sugestão: '+esc(metaTxt(sg,it)):''}</span>
+    <div class="cp-in"><label class="field">${tm?'Carga': 'Carga (kg)'}<input inputmode="decimal" data-cp="${i}.${k}.kg" value="${esc(s.kg)}" placeholder="${esc(sg.kg??'')}" aria-label="Carga"></label>
+    <label class="field">${tm?'Tempo (s)':'Repetições'}<input inputmode="numeric" data-cp="${i}.${k}.reps" value="${esc(s.reps)}" placeholder="${esc(sg.reps??'')}" aria-label="${tm?'Tempo':'Repetições'}"></label></div>
+    <button class="btn sm ghost" data-a="usarsug" data-i="${i}" data-k="${k}" ${pode?'':'disabled'}>Usar a sugestão</button></div>`}).join('')}
+function compHtml(){const n=viaTotal(S.atual);
+  return`<div class="cp-l">${compLinhas()}</div>${n>1?`<button class="btn alt wide" style="margin-top:12px" data-a="usartodas">Usar a sugestão em todas</button>`:''}<button class="btn hot wide" style="margin-top:12px" data-a="compfim">${n?'Salvar':'Fechar'}</button>`}
+function compLigar(){const el=folhaAt?.el;if(!el)return;
+  el.querySelectorAll('[data-cp]').forEach(inp=>inp.addEventListener('input',()=>{const[i,k,f]=inp.dataset.cp.split('.'),sr=S.atual?.itens[+i]?.series[+k];if(!sr)return;sr[f]=inp.value;
+    if(f==='reps'&&sr.viaNotif&&(num(sr.reps)||0)>0){delete sr.viaNotif;delete sr.sug;delete sr.tn;viaAtualiza()}salvarAtual()}))}
+function compRefaz(){const c=folhaAt?.el.querySelector('.fl-c');if(!c)return;c.innerHTML=compHtml();compLigar();viaAtualiza()}
+function abrirCompletar(){if(!S.atual||!viaTotal(S.atual))return;abrirFolha({titulo:'Completar séries',html:compHtml(),aoFechar:()=>{if(S.atual&&rota==='treino')vTreino()}});compLigar()}
+function usarSug(i,k){const sr=S.atual?.itens[i]?.series[k];if(!sr?.viaNotif||!sr.sug||!((num(sr.sug.reps)||0)>0))return false;
+  sr.kg=sr.sug.kg;sr.reps=sr.sug.reps;delete sr.viaNotif;delete sr.sug;delete sr.tn;return true}
 function vTreino(){
   const v=$('#view');
   if(!S.ficha){v.innerHTML=cartaoPrograma();return}
@@ -1495,6 +1521,7 @@ function vTreino(){
   v.innerHTML=`<div class="wk-top"><div class="wk-r1"><a class="wk-back" href="#inicio" aria-label="Voltar ao início">${ICON.left}</a><span class="wk-ti">Treino ${esc(a.diaNome)} · ${esc(a.titulo)}</span><button class="btn hot sm" data-a="concluir">Concluir</button></div>
    <div class="wk-r2"><div class="wk-t"><b id="tempo">0:00</b></div><div class="wk-s"><span>séries<b>${ok}/${tot}</b></span><span>volume<b>${fmtN(volAtual(a))} kg</b></span></div></div>
    <div class="bar"><i style="width:${tot?ok/tot*100:0}%"></i></div></div>
+  ${viaAviso(a)}
   <div class="tw"><div>
   <p class="regra" style="margin:0 0 12px">${REGRA}</p>
   ${a.itens.map((it,i)=>{const e=EXM[it.ex];if(!e)return'';const done=it.series.length&&it.series.every(s=>s.ok);const open=a.aberto===i;const m=it.meta||{};let n=0;
@@ -1507,8 +1534,9 @@ function vTreino(){
     <div>
     ${m.topo?`<div class="sug">${ICON.flame}<span>Bateu o topo: pode adicionar peso ou trocar por uma variação mais difícil</span></div>`:''}
     ${aq?`<button class="btn sm alt" style="margin-bottom:12px" data-a="aquec" data-i="${i}">${ICON.plus} Adicionar aquecimento</button>`:''}
+    ${it.series.some(semNum)?`<button class="btn sm alt" style="margin-bottom:12px" data-a="completar">Completar séries da notificação</button>`:''}
     <table class="sets"><thead><tr><th>Série</th><th>Anterior</th><th>kg</th><th>Reps</th><th>Feito</th></tr></thead><tbody>
-    ${it.series.map((s,k)=>{if(s.tipo!=='a')n++;return`<tr class="${s.ok?'ok':''} ${k===ck?'cur':''} ${s.tipo?'t-'+s.tipo:''}"><td><button class="tp" data-a="tipo" data-i="${i}" data-k="${k}" aria-label="Série ${k+1}, tipo ${TIPON[s.tipo||'n']}. Toque para mudar">${s.tipo?TIPOL[s.tipo]:n}</button></td><td><button class="ant" data-a="ant" data-i="${i}" data-k="${k}" ${s.ant?'':'disabled'} aria-label="Copiar série anterior">${esc(s.ant||'–')}</button></td><td><input id="s-${i}-${k}-kg" inputmode="decimal" data-s="${i}.${k}.kg" value="${esc(s.kg)}" aria-label="Carga da série ${k+1}"></td><td><input id="s-${i}-${k}-reps" inputmode="numeric" data-s="${i}.${k}.reps" value="${esc(s.reps)}" aria-label="Repetições da série ${k+1}"></td><td><button class="ck" data-a="ok" data-i="${i}" data-k="${k}" aria-label="Marcar série ${k+1} como feita" aria-pressed="${!!s.ok}">${ICON.ok}</button>${s.pr?'<span class="prb">PR</span>':''}</td></tr>`}).join('')}
+    ${it.series.map((s,k)=>{if(s.tipo!=='a')n++;return`<tr class="${s.ok?'ok':''} ${k===ck?'cur':''} ${s.tipo?'t-'+s.tipo:''} ${s.viaNotif?'via':''}"><td><button class="tp" data-a="tipo" data-i="${i}" data-k="${k}" aria-label="Série ${k+1}, tipo ${TIPON[s.tipo||'n']}. Toque para mudar">${s.tipo?TIPOL[s.tipo]:n}</button></td><td><button class="ant" data-a="ant" data-i="${i}" data-k="${k}" ${s.ant?'':'disabled'} aria-label="Copiar série anterior">${esc(s.ant||'–')}</button></td><td><input id="s-${i}-${k}-kg" inputmode="decimal" data-s="${i}.${k}.kg" value="${esc(s.kg)}" ${s.viaNotif&&s.sug?`placeholder="${esc(s.sug.kg)}"`:''} aria-label="Carga da série ${k+1}"></td><td><input id="s-${i}-${k}-reps" inputmode="numeric" data-s="${i}.${k}.reps" value="${esc(s.reps)}" ${s.viaNotif&&s.sug?`placeholder="${esc(s.sug.reps)}"`:''} aria-label="Repetições da série ${k+1}"></td><td><button class="ck" data-a="ok" data-i="${i}" data-k="${k}" aria-label="Marcar série ${k+1} como feita" aria-pressed="${!!s.ok}">${ICON.ok}</button>${s.pr?'<span class="prb">PR</span>':''}</td></tr>`}).join('')}
     </tbody></table>
     <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="addserie" data-i="${i}">${ICON.plus} Série</button>${it.series.length>1?`<button class="btn sm ghost" data-a="rmserie" data-i="${i}">− Série</button>`:''}<button class="chip" data-a="desc" data-i="${i}" aria-label="Mudar tempo de descanso">${ICON.timer} ${it.desc}s</button><button class="hb" data-a="ajuda" aria-label="O que são A, D e F?">?</button></div>
     <input class="nota" id="aj-${i}" data-aj="${i}" value="${esc(it.ajuste||'')}" placeholder="Ajuste do aparelho (ex.: banco 4)" aria-label="Ajuste do aparelho">
@@ -1519,7 +1547,7 @@ function vTreino(){
   </div>
   <aside class="tw-side card"><h3 style="margin:0 0 12px">Roteiro de hoje</h3>${a.itens.map((it,i)=>{const e=EXM[it.ex];if(!e)return'';const dn=it.series.every(s=>s.ok),c=it.series.filter(s=>s.ok).length;return`<button class="${dn?'done':''} ${a.aberto===i?'cur':''}" data-a="abre" data-i="${i}" data-keep="1"><i>${dn?'✓':c||''}</i><span style="flex:1">${esc(e.n)}</span><span class="mut">${c}/${it.series.length}</span></button>`}).join('')}</aside>
   </div>`;
-  v.querySelectorAll('[data-s]').forEach(inp=>inp.addEventListener('input',()=>{const[i,k,f]=inp.dataset.s.split('.');a.itens[+i].series[+k][f]=inp.value;salvarAtual();const p=$('#pn-'+i);if(p&&p.dataset.k===k){const t=$('#pn-'+f);if(t)t.value=inp.value;bigPn()}}));
+  v.querySelectorAll('[data-s]').forEach(inp=>inp.addEventListener('input',()=>{const[i,k,f]=inp.dataset.s.split('.');const sr=a.itens[+i].series[+k];sr[f]=inp.value;if(sr.viaNotif&&f==='reps'&&(num(sr.reps)||0)>0){delete sr.viaNotif;delete sr.sug;delete sr.tn;inp.closest('tr')?.classList.remove('via');viaAtualiza()}salvarAtual();const p=$('#pn-'+i);if(p&&p.dataset.k===k){const t=$('#pn-'+f);if(t)t.value=inp.value;bigPn()}}));
   v.querySelectorAll('[data-pn]').forEach(inp=>inp.addEventListener('input',()=>{const p=inp.closest('.pn'),i=+p.dataset.i,k=+p.dataset.k,f=inp.dataset.pn;a.itens[i].series[k][f]=inp.value;salvarAtual();const t=$(`#s-${i}-${k}-${f}`);if(t)t.value=inp.value;bigPn()}));
   v.querySelectorAll('[data-aj]').forEach(inp=>inp.addEventListener('input',()=>{const i=+inp.dataset.aj;a.itens[i].ajuste=inp.value;salvarAtual();const h=$('#ajx-'+i);if(h){h.textContent='Ajuste: '+inp.value.trim();h.hidden=!inp.value.trim()}}));
   v.querySelectorAll('[data-nota]').forEach(inp=>inp.addEventListener('input',()=>{a.itens[+inp.dataset.nota].nota=inp.value;salvarAtual()}));
@@ -1647,11 +1675,21 @@ function ntSerie(it,k){const s=it.series[k];
 function ntSug(it,s){const r=String(s.reps||'').trim(),kg=num(s.kg);
   if(emTempo(it.ex,it.reps))return r?r+' s':'';
   return kg?`${fmtN(kg)} kg × ${r||'–'}`:(r?r+' reps':'')}
+// os textos da notificação vêm de UMA função só (a mesma para o estado normal e para o plano que o nativo usa sozinho): nunca divergem
+function ntTextos(it,k){const nome=EXM[it.ex]?.n||it.ex,lab=ntSerie(it,k),sug=ntSug(it,it.series[k]);
+  return{nome,x1:lab[0].toUpperCase()+lab.slice(1)+(sug?' · '+sug:''),h1:(it.series[k].tipo==='a'?'Hora do ':'Hora da ')+lab,h2:nome+(sug?' · '+sug:'')}}
+// plano para o nativo avançar sozinho (Série feita): ordem atual da fila, o que já está feito e os textos prontos de cada série
+function ntPlano(){const a=S.atual;
+  return{a:Number.isInteger(a.aberto)?a.aberto:-1,auto:descAuto(),rp:!!S.cfg.vibRepetir,fx:'Abra o Forja para completar e finalizar',
+    it:a.itens.map(it=>{const u=!EXM[it.ex];
+      return{ex:it.ex,u:u?1:0,n:u?'':EXM[it.ex].n,d:+it.desc||60,
+        s:it.series.map((s,k)=>{const o={f:s.ok?1:0,v:s.ok&&semNum(s)?1:0};
+          if(!u&&(!s.ok||o.v)){const it2=o.v&&s.sug?{...it,series:it.series.map((x,j)=>j===k?{...x,kg:s.sug.kg,reps:s.sug.reps}:x)}:it,t=ntTextos(it2,k);o.x1=t.x1;o.h1=t.h1;o.h2=t.h2;o.px=proxTxt(it2,k)}
+          return o})}})}}
 function ntDados(){
-  const a=S.atual,p=ntProx(),d={treino:a.id,seq:ntSeq,fundo:!!emFundo,canal:vibCanalDe(S.cfg),info:rest?.info||'',fimTit:'Treino completo',fimTxt:'Abra o app para concluir'};
-  if(p){const nome=EXM[p.it.ex]?.n||p.it.ex,lab=ntSerie(p.it,p.k),sug=ntSug(p.it,p.it.series[p.k]);
-    d.tit=nome;d.txt=lab[0].toUpperCase()+lab.slice(1)+(sug?' · '+sug:'');
-    d.horaTit=(p.it.series[p.k].tipo==='a'?'Hora do ':'Hora da ')+lab;d.horaTxt=nome+(sug?' · '+sug:'')}
+  const a=S.atual,p=ntProx(),d={treino:a.id,seq:ntSeq,fundo:!!emFundo,canal:vibCanalDe(S.cfg),info:rest?.info||'',fimTit:'Treino completo',fimTxt:viaTotal(a)?'Abra o Forja para completar e finalizar':'Abra o app para concluir',ack:a.nev||0,pl:ntPlano()};
+  if(p){const t=ntTextos(p.it,p.k);
+    d.tit=t.nome;d.txt=t.x1;d.horaTit=t.h1;d.horaTxt=t.h2}
   else{d.tit=d.fimTit;d.txt=d.fimTxt;d.horaTit=d.fimTit;d.horaTxt=d.fimTxt}
   const desc=!!rest&&!rest.fim0&&rest.fim>Date.now();
   d.modo=!p?'fim':desc?'descanso':ntHora?'hora':'serie';
@@ -1669,8 +1707,33 @@ async function ntEnvia(){const fa=NT();
   ntDg.motivo='';ntDg.env=(ntDg.env||0)+1;ntDg.hora=Date.now();
   try{await fa.treinoAtualizar(d);ntDg.erro=''}catch(e){ntUlt='';ntDg.erro=String(e?.message||e).slice(0,120)}}
 // mudança feita pelos botões da notificação: aplica o mesmo resultado dos botões de dentro do app
+// eventos "série feita / desfazer" que o nativo anotou com o app fechado ou em segundo plano: aplica uma vez só (a.nev guarda o último id aplicado)
+function ntEventos(st){const a=S.atual,r={n:0,conf:false,mud:false,ult:-1};if(!a||!Array.isArray(st?.ev))return r;
+  const evs=st.ev.filter(e=>e&&+e.id>(a.nev||0)).sort((x,y)=>x.id-y.id);
+  for(const e of evs){r.n++;const it=a.itens[e.i],s=it?.series[e.j];
+    if(!it||it.ex!==e.ex||!s)r.conf=true;
+    else if(e.k==='f'){
+      if(s.ok)r.conf=true;   // o usuário já marcou essa série no app: o app tem prioridade
+      else{s.sug={kg:s.kg,reps:s.reps};s.kg='';s.reps='';s.ok=true;s.pr=0;s.viaNotif=true;s.tn=+e.t||Date.now();
+        if(it.series.every(x=>x.ok)){const nx=a.itens.findIndex((x,j)=>j>e.i&&!x.series.every(y=>y.ok));if(nx>=0)a.aberto=nx}
+        r.ult=e.i;r.mud=true}}
+    else if(e.k==='d'){
+      if(s.ok&&semNum(s)){if(s.sug){s.kg=s.sug.kg;s.reps=s.sug.reps}s.ok=false;delete s.viaNotif;delete s.sug;delete s.tn;if(Number.isInteger(e.a0)&&e.a0<a.itens.length)a.aberto=e.a0;r.mud=true}
+      else r.conf=true}
+    a.nev=+e.id}
+  if(r.n)salvarAtual();return r}
 function ntAplica(st){
-  if(!st||!S.atual||st.treino!==S.atual.id)return;const sq=+st.seq||0;if(sq<=ntSeq)return;ntSeq=sq;
+  if(!st||!S.atual||st.treino!==S.atual.id)return;
+  const ev=ntEventos(st),sq=+st.seq||0;
+  if(ev.n){if(sq>ntSeq)ntSeq=sq;
+    if(!ev.conf){   // sem conflito: segue o que o nativo fez (descanso novo, hora da série ou desfazer)
+      if(todoFeito()){fimDescanso();compFechado=false}
+      else if(st.pulado){if(rest)fimDescanso();ntHora=true}
+      else{const f=+st.fim||0;cancelarRep();ntHora=false;
+        if(f>Date.now()+300){descanso(+st.tot||60,st.info||'',f);if(ev.ult>=0)rest.it=S.atual.itens[ev.ult];sincRep()}}}
+    // com conflito (série já marcada no app) o app manda: nada do nativo é adotado e o plano do app volta para o nativo
+    if(rota==='treino')vTreino();completo();ntUlt='';ntPush();return}
+  if(sq<=ntSeq)return;ntSeq=sq;
   if(st.pulado){if(rest)fimDescanso();ntHora=true}
   else{const f=+st.fim||0;
     if(f>Date.now()+300){if(rest){if(rest.fim!==f){rest.fim=f;rest.tot=Math.max(rest.tot,+st.tot||0,Math.round((f-Date.now())/1000));rest.fim0=false;rest.b10=false}}else descanso(+st.tot||60,st.info||'',f);sincRep()}}
@@ -1683,8 +1746,8 @@ async function ntTroca(){const fa=FAj(),ln=LNo();ntUlt='';ntRep=false;
 async function ntInicio(){const fa=FAj();if(!fa){ntPronto=true;return}
   try{fa.addListener('treinoMudou',st=>ntAplica(st))}catch(e){}
   if(NT()){try{const st=await comPrazo(fa.treinoEstado(),2000);
-      if(S.atual&&st&&st.treino===S.atual.id){ntSeq=+st.seq||0;const f=+st.fim||0;
-        if(st.modo==='descanso'&&f>Date.now()+1000&&!rest){descanso(+st.tot||60,st.info||'',f)}
+      if(S.atual&&st&&st.treino===S.atual.id){const ev=ntEventos(st);ntSeq=+st.seq||0;const f=+st.fim||0;if(ev.mud&&rota==='treino')vTreino();
+        if(st.modo==='descanso'&&f>Date.now()+1000&&!rest&&!ev.conf){descanso(+st.tot||60,st.info||'',f);if(ev.ult>=0)rest.it=S.atual.itens[ev.ult]}
         if(st.modo==='hora')ntHora=true;if(st.rep){ntRep=true;ntRepFim=+st.repFim||0}}}catch(e){ntDg.erro='ler estado: '+String(e?.message||e).slice(0,100)}}
   else{try{await comPrazo(fa.treinoLimpar(),2000)}catch(e){}}
   ntPronto=true;ntPush()}
@@ -1737,9 +1800,12 @@ function bip(n=2){try{if(!actx)return;[0,.25].slice(0,n).forEach(d=>{const o=act
 function prsLinhas(prs){ // uma linha discreta por exercício que bateu PR na sessão
   const m=new Map();prs.forEach(p=>{const kg=num(p.s.kg)||0;if(!m.has(p.ex)||kg>m.get(p.ex).kg)m.set(p.ex,{kg,reps:p.s.reps})});
   return[...m].map(([ex,v])=>`<div class="prl"><span class="ic">${ICON.trophy}</span><b style="font-size:15px;font-weight:500">Novo PR: ${esc(EXM[ex]?.n||ex)}, ${esc(fmtN(v.kg))} kg</b><span class="mut" style="font-size:13px">× ${esc(tx(v.reps))}</span></div>`).join('')}
-function concluir(){
+function concluir(forca){
   const a=S.atual;
-  const itens=a.itens.filter(i=>i.series.some(s=>s.ok)).map(i=>{const o={ex:i.ex,series:i.series.filter(s=>s.ok).map(s=>{const x={kg:s.kg,reps:s.reps,ok:true};if(s.tipo)x.tipo=s.tipo;if(s.pr)x.pr=1;return x})};if(i.exOrig&&i.exOrig!==i.ex)o.exOrig=i.exOrig;if(i.nota)o.nota=i.nota;if(i.esforco)o.esforco=i.esforco;return o});
+  const valida=s=>s.ok&&!semNum(s);   // série da notificação sem números nunca é gravada como dado real
+  const pend=viaTotal(a);
+  if(pend&&forca!=='desc'){abrirFolha({titulo:'Séries sem números',html:`<p style="margin:0 0 16px">${pend===1?'1 série foi feita pela notificação e ainda está sem números.':pend+' séries foram feitas pela notificação e ainda estão sem números.'}</p><button class="btn hot wide" data-a="compagora">Completar agora</button><button class="btn ghost dg wide" style="margin-top:8px" data-a="descartarpend">Descartar essas séries</button>`});return}
+  const itens=a.itens.filter(i=>i.series.some(valida)).map(i=>{const o={ex:i.ex,series:i.series.filter(valida).map(s=>{const x={kg:s.kg,reps:s.reps,ok:true};if(s.tipo)x.tipo=s.tipo;if(s.pr)x.pr=1;return x})};if(i.exOrig&&i.exOrig!==i.ex)o.exOrig=i.exOrig;if(i.nota)o.nota=i.nota;if(i.esforco)o.esforco=i.esforco;return o});
   if(!itens.length){toast('Marque pelo menos uma série antes de concluir');return}
   const anterior=[...S.sessoes].filter(s=>s.diaId===a.diaId).sort((x,y)=>y.data.localeCompare(x.data))[0];
   const sess={id:a.id,data:hoje()+'T'+new Date().toTimeString().slice(0,5),diaId:a.diaId,diaNome:a.diaNome,titulo:a.titulo,dur:Math.max(1,Math.round((Date.now()-a.inicio)/60000)),itens};
@@ -2938,7 +3004,7 @@ document.addEventListener('click',ev=>{
    descartar:()=>confirma('Descartar este treino? As séries marcadas não serão salvas.',()=>{S.atual=null;salvarAtual();fimDescanso();render()},'Descartar'),
    cpper:()=>{corpoSem=+b.dataset.k;vEvo()},
    gocorpo:()=>irCorpo(b.dataset.r),
-   agua:abrirAgua,prot:abrirProteina,folhafechar:()=>fecharFolha(),
+   agua:abrirAgua,prot:abrirProteina,folhafechar:()=>fecharFolha(),completar:abrirCompletar,usarsug:()=>{if(usarSug(i,+b.dataset.k)){salvarAtual();compRefaz()}},usartodas:()=>{let n=0;S.atual.itens.forEach((it,ii)=>it.series.forEach((x,kk)=>{if(semNum(x)&&usarSug(ii,kk))n++}));if(n){salvarAtual();compRefaz()}else toast('Não há sugestão para usar')},compfim:()=>fecharFolha(),compagora:()=>{fecharFolha(true,true);abrirCompletar()},descartarpend:()=>{fecharFolha(true,true);concluir('desc')},
    trex:()=>abrirTroca(b.dataset.sid,+b.dataset.ix),trpick:()=>trPick(b.dataset.ex),trok:trOk,trvolta:()=>history.back(),trdesf:trDesfaz,
    trorig:()=>{const it=S.sessoes.find(x=>x.id===b.dataset.sid)?.itens?.[+b.dataset.ix];if(it?.exOrig)trAplica(b.dataset.sid,+b.dataset.ix,it.exOrig,'Voltou ao exercício original')},
    bkcompartilhar:async()=>{try{await FAj()?.compartilhar({uri:bkUri})}catch(e){toast('Não consegui abrir o compartilhar')}},
