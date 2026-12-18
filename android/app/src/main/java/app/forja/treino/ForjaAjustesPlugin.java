@@ -26,11 +26,13 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Canais "Descanso", "Água" e "Backup" (só vibram, sem som), atalhos para as telas de permissão do Android e o backup direto em Downloads. */
+/** Canais "Descanso" (normal, forte e bem forte), "Água" e "Backup" (só vibram, sem som), atalhos para as telas de permissão do Android e o backup direto em Downloads. */
 @CapacitorPlugin(name = "ForjaAjustes")
 public class ForjaAjustesPlugin extends Plugin {
 
     static final String CANAL = "descanso";
+    static final String CANAL_FORTE = "descanso_forte";
+    static final String CANAL_MFORTE = "descanso_mforte";
     static final String CANAL_AGUA = "agua";
     static final String CANAL_BACKUP = "backup";
 
@@ -49,6 +51,23 @@ public class ForjaAjustesPlugin extends Plugin {
         ch.setSound(null, aa);
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(ch);
+
+        // mesmas regras do "Descanso" (só vibra, sem som); o padrão de vibração fica gravado na criação do canal
+        NotificationChannel cf = new NotificationChannel(CANAL_FORTE, "Descanso (forte)", NotificationManager.IMPORTANCE_HIGH);
+        cf.setDescription("Vibra forte no fim do descanso");
+        cf.enableVibration(true);
+        cf.setVibrationPattern(new long[] { 0, 600, 150, 600, 150, 600 });
+        cf.setSound(null, aa);
+        cf.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(cf);
+
+        NotificationChannel cm = new NotificationChannel(CANAL_MFORTE, "Descanso (bem forte)", NotificationManager.IMPORTANCE_HIGH);
+        cm.setDescription("Vibra bem forte no fim do descanso");
+        cm.enableVibration(true);
+        cm.setVibrationPattern(new long[] { 0, 900, 200, 900, 200, 900 });
+        cm.setSound(null, aa);
+        cm.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(cm);
 
         NotificationChannel ag = new NotificationChannel(CANAL_AGUA, "Água", NotificationManager.IMPORTANCE_HIGH);
         ag.setDescription("Lembretes para beber água");
@@ -76,11 +95,17 @@ public class ForjaAjustesPlugin extends Plugin {
         boolean canal = true;
         boolean canalAgua = true;
         boolean canalBackup = true;
+        boolean canalForte = true;
+        boolean canalMForte = true;
         boolean dnd = false;
         if (nm != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 NotificationChannel ch = nm.getNotificationChannel(CANAL);
                 canal = ch != null && ch.getImportance() != NotificationManager.IMPORTANCE_NONE;
+                NotificationChannel cfo = nm.getNotificationChannel(CANAL_FORTE);
+                canalForte = cfo != null && cfo.getImportance() != NotificationManager.IMPORTANCE_NONE;
+                NotificationChannel cmf = nm.getNotificationChannel(CANAL_MFORTE);
+                canalMForte = cmf != null && cmf.getImportance() != NotificationManager.IMPORTANCE_NONE;
                 NotificationChannel cg = nm.getNotificationChannel(CANAL_AGUA);
                 canalAgua = cg != null && cg.getImportance() != NotificationManager.IMPORTANCE_NONE;
                 NotificationChannel cb = nm.getNotificationChannel(CANAL_BACKUP);
@@ -98,6 +123,8 @@ public class ForjaAjustesPlugin extends Plugin {
         r.put("canal", canal);
         r.put("canalAgua", canalAgua);
         r.put("canalBackup", canalBackup);
+        r.put("canalForte", canalForte);
+        r.put("canalMForte", canalMForte);
         r.put("exato", exato);
         r.put("naoPerturbe", dnd);
         call.resolve(r);
