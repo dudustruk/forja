@@ -742,6 +742,27 @@ const alUltimo=(log,d)=>{const l=alHoje(log,d);return l.length?l[l.length-1]:nul
 // backup: junta só o que ainda não existe (por id); backup antigo sem as listas não traz nada
 const alMescla=(atual,novo)=>{const ids=new Set(atual.map(x=>x.id));return[...atual,...novo.filter(x=>!ids.has(x.id))]};
 window.FORJA_ALIM={alR,alFmt,alLerProt,alLerKcal,alLerNome,alLimpa,alLogLimpa,alSomaCorpo,alToque,alAvulso,alRemove,alOrdena,alHoje,alUltimo,alMescla,AL_SUG};
+// ===== migração: "Desenvolvimento biarticulado" (antes: exercício personalizado cdesbiart01 e uma nota na máquina de ombro) =====
+const DB_ANT='cdesbiart01',DB_NOVO='Machine_Plate_Loaded_Shoulder_Press',DB_MAQ='Machine_Shoulder_Military_Press',DB_NOME='Desenvolvimento biarticulado';
+// d = {ficha, sessoes, custom, atual}; mexe no próprio d e diz o que mudou. Pode rodar quantas vezes quiser: sem o que trocar, não faz nada.
+function migrarDesenv(d){
+  const r={ficha:false,fichaAmbigua:0,fichaAnt:0,sessoes:0,atual:0,custom:false,custom_estranho:false};
+  const itensFicha=()=>(Array.isArray(d.ficha?.dias)?d.ficha.dias:[]).flatMap(x=>Array.isArray(x?.itens)?x.itens:[]).filter(Boolean);
+  // ficha: só o item da máquina de ombro com a nota exatamente igual ao nome; se houver mais de um (ou nenhum), não mexe
+  const marcados=itensFicha().filter(it=>it.ex===DB_MAQ&&it.nota===DB_NOME);
+  if(marcados.length===1){marcados[0].ex=DB_NOVO;marcados[0].nota='';r.ficha=true}else if(marcados.length>1)r.fichaAmbigua=marcados.length;
+  // quem ainda usa o id antigo troca para o novo (ficha, sessões, treino em andamento)
+  itensFicha().forEach(it=>{if(it.ex===DB_ANT){it.ex=DB_NOVO;r.fichaAnt++}});
+  (Array.isArray(d.sessoes)?d.sessoes:[]).forEach(s=>(Array.isArray(s?.itens)?s.itens:[]).forEach(i=>{if(i&&i.ex===DB_ANT){i.ex=DB_NOVO;r.sessoes++}}));
+  (Array.isArray(d.atual?.itens)?d.atual.itens:[]).forEach(i=>{if(i&&i.ex===DB_ANT){i.ex=DB_NOVO;r.atual++}});
+  // exercício personalizado antigo: só sai depois de conferir que ninguém mais o usa e que é mesmo o que se esperava
+  const c=Array.isArray(d.custom)?d.custom.find(x=>x&&x.id===DB_ANT):null;
+  if(c){
+    const usa=itensFicha().some(it=>it.ex===DB_ANT)||(Array.isArray(d.sessoes)?d.sessoes:[]).some(s=>(Array.isArray(s?.itens)?s.itens:[]).some(i=>i&&i.ex===DB_ANT))||(Array.isArray(d.atual?.itens)?d.atual.itens:[]).some(i=>i&&i.ex===DB_ANT);
+    if(!usa&&c.n===DB_NOME){d.custom=d.custom.filter(x=>x!==c);r.custom=true}else r.custom_estranho=true}
+  r.mudou=r.ficha||r.fichaAnt>0||r.sessoes>0||r.atual>0||r.custom;
+  return r}
+window.FORJA_MIG={migrarDesenv};
 const S={ficha:lsGet('ficha',null),sessoes:lsGet('sessoes',[]),medidas:lsGet('medidas',[]),corpo:corpoLimpo(lsGet('corpo',[])),agua:agLimpa(lsGet('agua',[])),cardio:cdLimpa(lsGet('cardio',[])),alimentos:alLimpa(lsGet('alimentos',[])),alimentosLog:alLogLimpa(lsGet('alimentosLog',[])),atual:lsGet('atual',null),meta:lsGet('meta',null),custom:lsGet('custom',[]),cfg:{som:true,vib:true,tela:true,barra:20,tema:'claro',metaProt:130,metaKcal:null,metaAgua:2500,garrafa:700,aguaAviso:true,aguaIni:'08:00',aguaFim:'20:00',aguaInt:120,metaCardio:150,cardioTipo:'esteira',...lsGet('cfg',{})}};
 let db=null,base='',online=false;
 function registrar(){
@@ -749,6 +770,11 @@ function registrar(){
   TODOS.sort((a,b)=>a.n.localeCompare(b.n,'pt'));EXM={};TODOS.forEach(e=>EXM[e.id]=e);
   EX=TODOS.filter(e=>!e.arquivado);
 }
+function rodarMigDesenv(){
+  if(!BASE.some(e=>e.id===DB_NOVO))return null;   // lista de exercícios antiga na memória: não troca nada
+  const a=S.atual?JSON.stringify(S.atual):null,r=migrarDesenv(S);
+  if(r.mudou){registrar();persistLocal();if(S.atual&&JSON.stringify(S.atual)!==a)salvarAtual()}
+  return r}
 function setSync(t,on){$('#sync').textContent=t;$('#syncdot').classList.toggle('on',!!on)}
 async function conectar(){
   try{
@@ -805,7 +831,7 @@ const MODELOS=[
    ['Leg_Extensions',3,'12-15',90],
    ['Standing_Dumbbell_Calf_Raise',3,'10-15 cada perna',90,'Uma perna por vez, ponta do pé num degrau, apoie a mão na parede.']]],
   ['C','Superior 2',[
-   ['Machine_Shoulder_Military_Press',3,'8-10',120],
+   ['Machine_Plate_Loaded_Shoulder_Press',3,'8-10',120],
    ['V-Bar_Pulldown',3,'8-12',120],
    ['Incline_Dumbbell_Press',3,'8-12',120,'Banco entre 30° e 45°.'],
    ['Seated_Cable_Rows',3,'10-12',120],
@@ -862,7 +888,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.17.11';
+const VERSAO='2026.12.17.12';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -2287,6 +2313,7 @@ function importar(ev){
        if(novos.length){S.cardio=[...S.cardio,...novos];persistLocal()}}
       {const a=alMescla(S.alimentos,alLimpa(d.alimentos)),l=alMescla(S.alimentosLog,alLogLimpa(d.alimentosLog));
        if(a.length!==S.alimentos.length||l.length!==S.alimentosLog.length){S.alimentos=a;S.alimentosLog=l;persistLocal()}}
+      rodarMigDesenv();
       toast(rec?'Backup restaurado, com o treino em andamento':'Backup restaurado');render();if(onbRestaurou)onbRestaurou()},'Restaurar')});
   ev.target.value='';
 }
@@ -2395,7 +2422,7 @@ document.addEventListener('click',ev=>{
 // ===== início =====
 async function start(){
   try{if(Array.isArray(window.FORJA_EX))BASE=window.FORJA_EX;else{const r=await fetch('exercicios.json');BASE=await r.json()}}catch(e){$('#view').innerHTML='<p>Não foi possível carregar os exercícios. Recarregue a página.</p>';return}
-  registrar();S.cfg.incrementos={...INC_PADRAO,...(S.cfg.incrementos||{})};window.forjaTema?.(temaAtual());migrarPesos();verificarOnb();render();conectar();ligarNotif();
+  registrar();S.cfg.incrementos={...INC_PADRAO,...(S.cfg.incrementos||{})};window.forjaTema?.(temaAtual());migrarPesos();rodarMigDesenv();verificarOnb();render();conectar();ligarNotif();
 }
 start();
 }

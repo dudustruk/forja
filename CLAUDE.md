@@ -13,7 +13,7 @@ App web de uso pessoal do dono deste PC: ficha de treino, registro de séries e 
 - `index.html`: o app inteiro (estilos, telas e lógica).
 - `exercicios.json`: lista de exercícios (nome, grupo, passos, erros comuns, dica, imagem).
 - `exercicios.js`: a mesma lista em formato `window.FORJA_EX=[...]`. Existe porque o navegador bloqueia `fetch` em arquivo aberto com duplo clique. **Sempre que mudar `exercicios.json`, gere de novo o `exercicios.js` com o mesmo conteúdo.**
-- `img/`: fotos dos exercícios (posição inicial e final lado a lado, 960×320, WebP). Fonte: Free Exercise DB (domínio público).
+- `img/`: fotos dos exercícios (posição inicial e final lado a lado, 960×320, WebP). Fonte: Free Exercise DB (domínio público). `machine-plate-loaded-shoulder-press.webp` (Desenvolvimento biarticulado) vem do exercício `Leverage_Shoulder_Press` da mesma base (as duas fotos recortadas em 3:2 e coladas lado a lado).
 - `manifest.webmanifest` e os ícones `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` e `apple-touch-icon.png`: deixam o app instalável no celular.
 - `fonts/`: fonte Inter, só os pesos 400, 500 e 600 (arquivos `.woff2`, licença OFL, com o texto da licença junto). O app a carrega daqui, sem depender do Google Fonts. Não há mais Inter Tight nem peso 700.
 - `referencia-visual/`: só existe no PC, são as duas telas de referência do visual (`inicio.html`, `treino.html`). Não entra no app nem no repositório do aplicativo (o `scripts/build.js` copia uma lista fixa).
@@ -127,6 +127,15 @@ Nunca mude o endereço do site nem o nome do repositório: os dados do celular f
 - Cabeçalho: foto/inicial/ícone, "Olá, {primeiro nome}" (o nome inteiro fica em Ajustes) e a data por extenso. A linha acima do treino diz só "Próximo treino".
 - Os blocos da grade (Peso, Semana, Proteína, Água, Cintura, Cardio) têm a mesma estrutura e altura (140 px). Sem dado: Proteína mostra "0 / 130 g" com a barra; Cintura mostra "Sem medida" e o selo preto "Medir"; Peso sem variação mostra "Registrar hoje". Não há mais o pontinho preto.
 - Atalhos: quatro botões separados em uma linha (Ficha, Histórico, Medidas, Anilhas), ícone em cima e nome embaixo, mínimo 56 px de altura.
+
+## Desenvolvimento biarticulado (exercício e migração)
+- Exercício oficial `Machine_Plate_Loaded_Shoulder_Press` ("Desenvolvimento biarticulado", Ombros, Composto, 3x8-10, equipamento "Outro": ainda **não existe** tipo "Máquina de anilhas"). A carga é só o que se coloca em anilhas; "sem anilha" é um registro válido (carga vazia) e se progride por repetições antes de pôr a menor anilha. `Machine_Shoulder_Military_Press` ("Desenvolvimento na máquina") continua na biblioteca, intacto.
+- Ficha padrão (`MODELOS`, quem instala do zero): o Treino C ("Superior 2") começa com o exercício novo, sem nota.
+- `migrarDesenv(d)` (puro, em `window.FORJA_MIG`, antes de `const S=`) e `rodarMigDesenv()` (chama a anterior sobre `S`): roda ao abrir o app (em `start()`, depois de `migrarPesos()`) e logo depois de restaurar um backup (`importar`). Pode rodar quantas vezes quiser. Regras:
+  - Ficha: procura em **todos os dias** o item com `ex` = `Machine_Shoulder_Military_Press` **e** `nota` exatamente "Desenvolvimento biarticulado". Só se houver **exatamente um** troca o `ex` para o exercício novo e apaga a nota; sem nota igual, ou mais de um, não mexe (devolve `fichaAmbigua`).
+  - Quem ainda usa o exercício personalizado antigo `cdesbiart01` (itens da ficha, `forja.sessoes`, `forja.atual`) passa para o id novo, sem mexer em séries, cargas, reps, notas, esforço, datas nem ids de sessão.
+  - O personalizado `cdesbiart01` sai de `forja.custom` só depois de conferir que nada mais o usa e que o nome é "Desenvolvimento biarticulado"; se algo estiver diferente, fica onde está.
+  - Só roda se a lista de exercícios carregada já conhece o id novo. Nenhuma chave nem campo do `localStorage` é renomeado ou apagado.
 
 ## Regras
 1. **Não perder dados.** Os dados ficam no `localStorage` com as chaves `forja.ficha`, `forja.sessoes`, `forja.medidas`, `forja.meta`, `forja.atual`, `forja.custom`, `forja.cfg`, `forja.corpo`, `forja.agua`, `forja.cardio`, `forja.alimentos` e `forja.alimentosLog`. Não renomeie essas chaves nem os campos já existentes. Se precisar mudar o formato, converta os dados antigos ao carregar.
