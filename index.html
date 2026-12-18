@@ -534,6 +534,8 @@ table.tb th{color:var(--mut);font-weight:500;font-size:13px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 
 <style>
+.ajg{margin:40px 0 12px;font-size:13px;font-weight:600;color:var(--mut)}.ajg:first-of-type{margin-top:24px}
+.ver{margin:40px auto 8px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 24px;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y;-webkit-tap-highlight-color:transparent;cursor:default}
 .tools2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 .barbell{display:flex;align-items:center;height:130px;margin:16px 0 8px;padding:0 8px;overflow-x:auto}
 .barbell .rod{height:12px;flex:0 0 46px;background:linear-gradient(#CFCFCF,#8A8A8A);border-radius:3px}
@@ -988,7 +990,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.18.20';
+const VERSAO='2026.12.18.21';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -1111,7 +1113,7 @@ let rota='inicio';
 function render(){
   const h=location.hash.slice(1);
   if(h==='corpo'){evoTab='corpo';location.replace('#evolucao');return}
-  rota=ROTAS.includes(h)?h:'inicio';document.documentElement.dataset.rota=rota;ntPush();
+  rota=ROTAS.includes(h)?h:'inicio';document.documentElement.dataset.rota=rota;ntPush();if(folhaAt?.tec&&rota!=='ajustes')fecharFolha(true,true);
   document.querySelectorAll('#nav a.nv').forEach(a=>{if(a.getAttribute('href')==='#'+rota)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('#navcta').classList.toggle('live',!!S.atual);
   if(rota!=='treino')prevDia=null;
@@ -1688,6 +1690,22 @@ async function ntInicio(){const fa=FAj();if(!fa){ntPronto=true;return}
   ntPronto=true;ntPush()}
 // o envio não pode ficar preso à fila de ligarNotif: depois de 3 s libera mesmo que algo tenha travado
 function ntLibera(){if(!NATIVO)return;setTimeout(()=>{if(!ntPronto){ntPronto=true;ntDg.erro=ntDg.erro||'início demorou: envio liberado depois de 3 s';ntPush()}},3000)}
+// modo técnico (testes e diagnóstico): só em memória, aberto por toque longo na versão
+let verT=0;addEventListener('scroll',()=>{clearTimeout(verT);verT=0},{passive:true,capture:true});
+function tecHtml(){
+  if(!NATIVO)return'<p class="mut" style="margin:0">Os testes de notificação existem só no aplicativo.</p>';
+  return`<div class="sw" style="display:block"><span><b>Diagnóstico da notificação do treino</b><small id="ntdg-st">Verificando…</small></span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm ghost" data-a="ntdg">Atualizar</button><button class="btn sm ghost" data-a="ntteste" id="ntdg-bt">Testar agora</button></div></div>
+  <div class="row" style="gap:8px;margin:12px 0 8px"><button class="btn sm ghost" data-a="testevib">Testar vibração</button><button class="btn sm ghost" data-a="bkteste">Testar lembrete</button><button class="btn sm ghost" data-a="agteste">Testar aviso de água</button></div>
+  <p class="mut" style="font-size:12px;margin:0">Sem vibrar? Confira em Configurações do Android &gt; Apps &gt; Forja &gt; Notificações.</p>`}
+function abrirTec(){if(rota!=='ajustes'||folhaAt)return;
+  const f=abrirFolha({titulo:'Modo técnico',html:tecHtml()});if(folhaAt)folhaAt.tec=true;
+  try{if(NATIVO){const h=PL('Haptics');if(h)Promise.resolve(h.impact({style:'LIGHT'})).catch(()=>{})}}catch(e){}
+  painelNt();return f}
+function ligarVersao(){const v=$('#ver');if(!v)return;let x0=0,y0=0;const par=()=>{clearTimeout(verT);verT=0};
+  v.addEventListener('pointerdown',e=>{if(e.button>0)return;x0=e.clientX;y0=e.clientY;par();verT=setTimeout(()=>{verT=0;abrirTec()},1000)});
+  v.addEventListener('pointermove',e=>{if(verT&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)par()});
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>v.addEventListener(n,par));
+  v.addEventListener('contextmenu',e=>e.preventDefault())}
 async function painelNt(){const el=$('#ntdg-st');if(!el)return;
   const fa=FAj(),L=[],sim=(v,a,b)=>v?a:b;
   L.push('Recurso: '+sim(S.cfg.notifTreino!==false,'ligado','desligado'));
@@ -2673,11 +2691,14 @@ function mostraFim(){onb.passo='fim';renderOnb(1)}
 function concluiOnb(){onb.destino=onbTreino();mostraFim()}
 function vAjustes(){
   $('#view').innerHTML=`<header class="hd"><div><h1>Ferramentas e ajustes</h1></div></header>
+  <p class="ajg">Ferramentas</p>
   <div class="tools2">
    <section class="card panel" id="sec-anilhas"><h3>Calculadora de anilhas</h3>${painelAnilhas(60)}</section>
    <section class="card panel"><h3>Calculadora de 1RM</h3><div class="row"><label class="field" style="flex:1">Carga (kg)<input id="rm-kg" inputmode="decimal" value="60"></label><label class="field" style="flex:1">Repetições<input id="rm-r" inputmode="numeric" value="8"></label></div><div id="rm-out"></div></section>
   </div>
-  <section class="card panel sec" id="sec-perfil"><h3 style="margin-bottom:12px">Perfil</h3>
+  <p class="ajg">Perfil e aparência</p>
+  <div class="tools2">
+  <section class="card panel" id="sec-perfil"><h3 style="margin-bottom:12px">Perfil</h3>
    <div class="perfil"><div class="av">${avatarHtml()}</div><label class="field" style="flex:1;min-width:0">Nome<input id="cfg-nome" maxlength="40" autocomplete="off" value="${esc(S.cfg.nome||'')}"></label></div>
    <div class="row" style="margin-top:12px"><label class="btn ghost" for="cfg-foto" style="cursor:pointer">Escolher foto</label><input id="cfg-foto" type="file" accept="image/*" hidden>${fotoOk(S.cfg.foto)?'<button class="btn ghost" data-a="rmfoto">Remover foto</button>':''}</div>
    <div class="cp-in cp-metas" style="margin-top:16px"><label class="field">Altura (cm)<input id="cfg-alt" inputmode="decimal" autocomplete="off" value="${esc(tx(S.cfg.altura))}"></label>
@@ -2686,7 +2707,32 @@ function vAjustes(){
    <p class="tl-l" style="margin:16px 0 8px">Objetivo</p>
    <div class="opts" role="group" aria-label="Objetivo">${[['massa','Ganhar massa'],['gordura','Perder gordura'],['recomp','Os dois']].map(([k,l])=>`<button class="chip" data-obj="${k}" aria-pressed="${S.cfg.objetivo===k}">${l}</button>`).join('')}</div>
    <button class="btn ghost wide" style="margin-top:16px" data-a="refazer">Refazer configuração inicial</button></section>
-  <section class="card panel sec" id="sec-agua"><h3 style="margin-bottom:12px">Água</h3>
+  <section class="card panel" id="sec-aparencia"><h3 style="margin-bottom:12px">Aparência</h3>
+   <div class="seg" role="group" aria-label="Aparência" style="margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))">${[['claro','Claro'],['escuro','Escuro'],['auto','Seguir o celular']].map(([k,l])=>`<button data-a="tema" data-k="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join('')}</div></section>
+  </div>
+  <p class="ajg">Treino</p>
+  <div class="tools2">
+   <section class="card panel"><h3 style="margin-bottom:8px">Durante o treino</h3>
+    ${[['som','Som ao fim do descanso','Um bipe quando faltam 10 segundos e dois no fim.'],['vib','Vibrar ao fim do descanso',''],['tela','Manter a tela ligada',''],['descansoAuto','Descanso automático','O descanso começa sozinho quando você toca em Feito.']].map(([k,l,s])=>`<label class="sw"><span><b>${l}</b>${s?`<small>${s}</small>`:''}</span><input type="checkbox" id="cfg-${k}" data-cfg="${k}" ${(k==='descansoAuto'?descAuto():S.cfg[k])?'checked':''}></label>`).join('')}
+    <label class="sw"><span><b>Peso padrão da barra</b></span><select id="cfg-barra" class="chip">${[20,15,10,8].map(b=>`<option ${b==S.cfg.barra?'selected':''}>${b}</option>`).join('')}</select></label>
+   </section>
+   <section class="card panel" id="sec-cardio"><h3 style="margin-bottom:12px">Cardio</h3>
+   <div class="cp-in cp-metas"><label class="field">Meta semanal (min)<input id="cd-meta" inputmode="numeric" autocomplete="off" value="${cdMeta()}"></label></div>
+   <p class="tl-l" style="margin:16px 0 8px">Tipo padrão</p>
+   <div class="opts" role="group" aria-label="Tipo padrão">${CD_TIPOS.map(k=>`<button class="chip" data-cdtp="${k}" aria-pressed="${cdTipoPadrao()===k}">${CD_NOME[k]}</button>`).join('')}</div></section>
+   <section class="card panel"><h3 style="margin-bottom:8px">Aumento de carga por aparelho</h3><p class="mut" style="font-size:14px;margin:0 0 8px">Quanto a carga sobe quando você bate o topo das repetições em todas as séries. É também o passo do botão − e + no treino.</p>
+   <div class="incg">${[...new Set([...Object.keys(INC_PADRAO),...EX.map(e=>e.e).filter(Boolean)])].map(e=>`<label class="sw"><span><b>${esc(e)}</b></span><span class="row" style="gap:8px;flex-wrap:nowrap"><input class="inc" data-inc="${esc(e)}" inputmode="decimal" value="${esc(fmtN(incE(e)))}" aria-label="Aumento de carga para ${esc(e)}, em kg"> kg</span></label>`).join('')}</div>
+   <button class="btn sm ghost" style="margin-top:8px" data-a="incpadrao">Voltar aos valores padrão</button></section>
+  </div>
+
+  <p class="ajg">Notificações e lembretes</p>
+  <div class="tools2">
+   ${NATIVO?`<section class="card panel"><h3 style="margin-bottom:8px">Avisos do treino</h3>
+<div class="sw"><span><b>Vibração com a tela bloqueada</b><small id="bloq-st">Verificando…</small></span><span id="bloq-bt"></span></div><div class="sw" style="display:block"><span><b>Vibração do descanso</b><small>Normal (1,6 s) · Forte (2,1 s) · Bem forte (3,1 s)</small></span><div class="seg" id="vib-seg" role="group" aria-label="Vibração do descanso" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))">${[['normal','Normal'],['forte','Forte'],['mforte','Bem forte']].map(([k,l])=>`<button data-a="vibint" data-k="${k}" aria-pressed="${vibKey(S.cfg)===k}">${l}</button>`).join('')}</div></div>
+    <label class="sw"><span><b>Notificação do treino</b><small>Mostra o treino e o descanso na tela bloqueada, com botões.</small></span><input type="checkbox" id="cfg-notifTreino" data-cfg="notifTreino" ${S.cfg.notifTreino!==false?'checked':''}></label>
+    <label class="sw"><span><b>Repetir aviso se eu não responder</b><small>Um segundo aviso 20 segundos depois do fim do descanso.</small></span><input type="checkbox" id="cfg-vibRepetir" data-cfg="vibRepetir" ${S.cfg.vibRepetir?'checked':''}></label>
+   </section>`:''}
+  <section class="card panel" id="sec-agua"><h3 style="margin-bottom:12px">Água</h3>
    <div class="cp-in cp-metas"><label class="field">Meta diária (L)<input id="ag-meta" inputmode="decimal" autocomplete="off" value="${esc(tx(S.cfg.metaAgua>=500&&S.cfg.metaAgua<=8000?+(agMeta(S.cfg)/1000).toFixed(2):2.5))}"></label>
    <label class="field">Garrafa (ml)<input id="ag-gar" inputmode="numeric" autocomplete="off" value="${agGar(S.cfg)}"></label></div>
    <label class="sw" style="margin-top:8px"><span><b>Avisos de água</b></span><input type="checkbox" id="ag-av" ${S.cfg.aguaAviso===false?'':'checked'}></label>
@@ -2694,38 +2740,24 @@ function vAjustes(){
    <label class="field">Horário final<input type="time" id="ag-fim" value="${esc(agJanela(S.cfg).f===agHm(S.cfg.aguaFim)?S.cfg.aguaFim:'20:00')}"></label></div>
    <p class="tl-l" style="margin:16px 0 8px">Intervalo</p>
    <div class="opts" role="group" aria-label="Intervalo dos avisos">${[60,90,120,180].map(n=>`<button class="chip" data-agint="${n}" aria-pressed="${agInt(S.cfg)===n}">${n} min</button>`).join('')}</div>
-   ${NATIVO?`<div class="sw"><span><b>Avisos com a tela bloqueada</b><small id="ag-st">Verificando…</small></span><span id="ag-bt"></span></div><button class="btn sm ghost" data-a="agteste" style="margin:4px 0 0">Testar aviso de água</button>`:''}</section>
-  <section class="card panel sec" id="sec-cardio"><h3 style="margin-bottom:12px">Cardio</h3>
-   <div class="cp-in cp-metas"><label class="field">Meta semanal (min)<input id="cd-meta" inputmode="numeric" autocomplete="off" value="${cdMeta()}"></label></div>
-   <p class="tl-l" style="margin:16px 0 8px">Tipo padrão</p>
-   <div class="opts" role="group" aria-label="Tipo padrão">${CD_TIPOS.map(k=>`<button class="chip" data-cdtp="${k}" aria-pressed="${cdTipoPadrao()===k}">${CD_NOME[k]}</button>`).join('')}</div></section>
-  <section class="card panel sec" id="sec-aparencia"><h3 style="margin-bottom:12px">Aparência</h3>
-   <div class="seg" role="group" aria-label="Aparência" style="margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))">${[['claro','Claro'],['escuro','Escuro'],['auto','Seguir o celular']].map(([k,l])=>`<button data-a="tema" data-k="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join('')}</div></section>
-  <div class="tools2 sec">
-   <section class="card panel"><h3 style="margin-bottom:8px">Durante o treino</h3>
-    ${[['som','Som ao fim do descanso','Um bipe quando faltam 10 segundos e dois no fim.'],['vib','Vibrar ao fim do descanso','Funciona em celulares Android.'],['tela','Manter a tela ligada',''],['descansoAuto','Descanso automático','O descanso começa sozinho quando você toca em Feito.']].map(([k,l,s])=>`<label class="sw"><span><b>${l}</b>${s?`<small>${s}</small>`:''}</span><input type="checkbox" id="cfg-${k}" data-cfg="${k}" ${(k==='descansoAuto'?descAuto():S.cfg[k])?'checked':''}></label>`).join('')}
-    ${NATIVO?`<div class="sw"><span><b>Vibração com a tela bloqueada</b><small id="bloq-st">Verificando…</small></span><span id="bloq-bt"></span></div><div class="sw" style="display:block"><span><b>Vibração do descanso</b><small>Normal (1,6 s) · Forte (2,1 s) · Bem forte (3,1 s)</small></span><div class="seg" id="vib-seg" role="group" aria-label="Vibração do descanso" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))">${[['normal','Normal'],['forte','Forte'],['mforte','Bem forte']].map(([k,l])=>`<button data-a="vibint" data-k="${k}" aria-pressed="${vibKey(S.cfg)===k}">${l}</button>`).join('')}</div></div>
-    <label class="sw"><span><b>Notificação do treino</b><small>Mostra o treino e o descanso na tela bloqueada, com botões.</small></span><input type="checkbox" id="cfg-notifTreino" data-cfg="notifTreino" ${S.cfg.notifTreino!==false?'checked':''}></label>
-    ${NATIVO?`<div class="sw" style="display:block"><span><b>Diagnóstico da notificação do treino</b><small id="ntdg-st">Verificando…</small></span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm ghost" data-a="ntdg">Atualizar</button><button class="btn sm ghost" data-a="ntteste" id="ntdg-bt">Testar agora</button></div></div>`:''}
-    <label class="sw"><span><b>Repetir aviso se eu não responder</b><small>Um segundo aviso 20 segundos depois do fim do descanso.</small></span><input type="checkbox" id="cfg-vibRepetir" data-cfg="vibRepetir" ${S.cfg.vibRepetir?'checked':''}></label>
-    <button class="btn sm ghost" data-a="testevib" style="margin:4px 0 8px">Testar vibração</button>
-    <p class="mut" style="font-size:12px;margin:0 0 8px">Sem vibrar? Confira em Configurações do Android &gt; Apps &gt; Forja &gt; Notificações.</p>`:''}
-    <label class="sw"><span><b>Peso padrão da barra</b></span><select id="cfg-barra" class="chip">${[20,15,10,8].map(b=>`<option ${b==S.cfg.barra?'selected':''}>${b}</option>`).join('')}</select></label>
+   ${NATIVO?`<div class="sw"><span><b>Avisos com a tela bloqueada</b><small id="ag-st">Verificando…</small></span><span id="ag-bt"></span></div>`:''}</section>
+   <section class="card panel">
+    <label class="sw"><span><b>Lembrete de backup</b><small>Avisa no celular a cada 7 dias sem backup.</small></span><input type="checkbox" id="bk-av" ${bkLigado(S.cfg)?'checked':''}></label>
+    ${NATIVO?`<div class="sw"><span><b>Notificação de backup</b><small id="bk-st">Verificando…</small></span><span id="bk-bt"></span></div>`:''}
    </section>
-   <section class="card panel"><h3 style="margin-bottom:8px">Seus dados</h3>
+  </div>
+  <p class="ajg">Seus dados</p>
+  <div class="tools2">
+   <section class="card panel">
     <p class="row" style="gap:8px;margin:0 0 12px"><span class="dot ${online?'on':''}"></span>${online?'Sincronizado na sua conta: o que você registra no celular aparece no computador.':'Salvo só neste aparelho no momento.'}</p>
     <p class="mut" style="font-size:14px;margin:0 0 8px">${S.sessoes.length} treinos · ${S.medidas.length} medidas · ${S.custom.filter(c=>!c.arquivado).length} exercícios seus</p>
     <p style="font-size:14px;font-weight:600;margin:0 0 12px">${txtBackup()}</p>
     <div class="row"><button class="btn alt" data-a="exportar">${ICON.dl} Fazer backup</button><label class="btn ghost" for="imp" style="cursor:pointer">${ICON.ul} Restaurar backup</label><input type="file" id="imp" ${NATIVO?'':'accept="application/json,.json"'} hidden></div>
-    <label class="sw" style="margin-top:12px"><span><b>Lembrete de backup</b><small>Avisa no celular a cada 7 dias se você não fez backup. O lembrete dentro do app continua aparecendo.</small></span><input type="checkbox" id="bk-av" ${bkLigado(S.cfg)?'checked':''}></label>
-    ${NATIVO?`<div class="sw"><span><b>Notificação de backup</b><small id="bk-st">Verificando…</small></span><span id="bk-bt"></span></div><button class="btn sm ghost" data-a="bkteste" style="margin:4px 0 0">Testar lembrete</button>`:''}
     <div id="inst" style="margin-top:16px"></div>
    </section>
   </div>
-  <section class="card panel sec"><h3 style="margin-bottom:8px">Aumento de carga por aparelho</h3><p class="mut" style="font-size:14px;margin:0 0 8px">Quanto a carga sobe quando você bate o topo das repetições em todas as séries. É também o passo do botão − e + no treino.</p>
-   <div class="incg">${[...new Set([...Object.keys(INC_PADRAO),...EX.map(e=>e.e).filter(Boolean)])].map(e=>`<label class="sw"><span><b>${esc(e)}</b></span><span class="row" style="gap:8px;flex-wrap:nowrap"><input class="inc" data-inc="${esc(e)}" inputmode="decimal" value="${esc(fmtN(incE(e)))}" aria-label="Aumento de carga para ${esc(e)}, em kg"> kg</span></label>`).join('')}</div>
-   <button class="btn sm ghost" style="margin-top:8px" data-a="incpadrao">Voltar aos valores padrão</button></section>`;
-  painelBloq();painelAgua();painelBk();painelNt();ligarAnilhas();['rm-kg','rm-r'].forEach(id=>$('#'+id).addEventListener('input',desenha1RM));desenha1RM();
+  <div class="ver" id="ver">Forja · versão ${VERSAO}</div>`;
+  painelBloq();painelAgua();painelBk();ligarVersao();ligarAnilhas();['rm-kg','rm-r'].forEach(id=>$('#'+id).addEventListener('input',desenha1RM));desenha1RM();
   document.querySelectorAll('[data-cfg]').forEach(c=>c.addEventListener('change',()=>{S.cfg[c.dataset.cfg]=c.checked;salvarPerfil();tela(!!S.atual);if(c.dataset.cfg==='vibRepetir')sincRep();if(c.dataset.cfg==='notifTreino')ntTroca()}));
   $('#cfg-barra').addEventListener('change',e=>{S.cfg.barra=+e.target.value;salvarPerfil()});
   $('#cfg-nome').addEventListener('change',e=>{S.cfg.nome=e.target.value.trim().slice(0,40);salvarPerfil()});
@@ -2761,9 +2793,9 @@ function vAjustes(){
 async function instalar(){
   const box=$('#inst');if(!box)return;
   const inst=NATIVO||matchMedia('(display-mode: standalone)').matches;
-  box.innerHTML=inst?`<p class="mut" style="font-size:14px;margin:0">${ICON.pc} Você está usando o Forja instalado. Versão ${VERSAO}.</p>`
-   :pedidoInstalar?`<button class="btn hot" data-a="instpwa">${ICON.dl} Instalar o Forja neste aparelho</button><p class="mut" style="font-size:13px;margin:8px 0 0">Versão ${VERSAO}</p>`
-   :`<p class="mut" style="font-size:14px;margin:0">${ICON.pc} No celular, abra o endereço do Forja no Chrome e toque em "Instalar app" no menu (⋮). Versão ${VERSAO}.</p>`;
+  box.innerHTML=inst?`<p class="mut" style="font-size:14px;margin:0">${ICON.pc} Você está usando o Forja instalado.</p>`
+   :pedidoInstalar?`<button class="btn hot" data-a="instpwa">${ICON.dl} Instalar o Forja neste aparelho</button>`
+   :`<p class="mut" style="font-size:14px;margin:0">${ICON.pc} No celular, abra o endereço do Forja no Chrome e toque em "Instalar app" no menu (⋮).</p>`;
   try{const dk=await window.claude?.use?.('desktop');const st=await dk?.install?.state?.();if(!$('#inst'))return;
     if(st==='available')box.innerHTML=`<button class="btn hot" data-a="instalar">${ICON.pc} Instalar no computador</button>`;
     else if(st==='installed')box.innerHTML=`<p class="mut" style="font-size:14px;margin:0">${ICON.pc} O Forja já está instalado no seu computador.</p>`;

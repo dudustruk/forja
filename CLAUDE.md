@@ -59,6 +59,10 @@ O `index.html` detecta o aplicativo com `NATIVO` (`window.Capacitor.isNativePlat
 - Ao marcar a última série que faltava no treino, não há descanso: aparece "Treino completo!" com "Concluir treino" e "Ainda não".
 Na versão web tudo continua como era. Links externos (YouTube) abrem no navegador do celular (comportamento padrão do Capacitor).
 
+## Ajustes (organização e Modo técnico)
+- A tela Ajustes (`vAjustes()`) tem cinco blocos com título curto (`.ajg`): **Ferramentas** (calculadora de anilhas, 1RM), **Perfil e aparência**, **Treino** (Durante o treino, Cardio, Aumento de carga por aparelho), **Notificações e lembretes** (só no aplicativo: Avisos do treino com vibração, notificação do treino e aviso repetido; Água; Lembrete de backup) e **Seus dados** (backup, restaurar, instalar). No fim, o rodapé `#ver` mostra "Forja · versão X" (a versão não aparece mais dentro de "Seus dados"). Nenhuma opção foi renomeada; as linhas de estado com "Liberar" continuam em Ajustes.
+- **Modo técnico** (testes e diagnóstico): fica escondido. Abre com **toque longo (1 s) no número da versão** no rodapé de Ajustes (toque curto não faz nada). O dedo mexer mais de 10 px ou a tela rolar cancela; o elemento não seleciona texto, não mostra menu de contexto e dá uma vibração leve ao abrir (só no aplicativo). Abre como folha (`abrirTec()`, usa `abrirFolha`) com o diagnóstico da notificação do treino (4210, "Atualizar", "Testar agora"), "Testar vibração", "Testar lembrete", "Testar aviso de água" e a dica de onde conferir no Android. **Só em memória**: sem chave nova no `localStorage` e sem campo novo em `S.cfg`; fecha sozinho ao sair de Ajustes (`render()`), e ao voltar vem fechado. Nos testes, abra-o com o toque longo real (`tec(pg)` em `nt2.py` etc.).
+
 ## Como publicar uma melhoria no celular (versão web)
 1. Aumente `VERSAO` no `index.html` (formato `AAAA.MM.DD`, ou `AAAA.MM.DD.2` se houver mais de uma no mesmo dia). Ela aparece em Ferramentas e ajustes, para o dono conferir que a atualização chegou.
 2. Se mudar `sw.js`, fotos, ícones ou fontes, troque também o nome `CACHE` no `sw.js` (por exemplo, `forja-v1` para `forja-v2`).
