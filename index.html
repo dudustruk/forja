@@ -757,6 +757,30 @@ function bkHorarios(c,agora,temTreino){                                    // le
   return out}
 const bkTexto=(c,dias)=>bkData(c?.ultimoBackup)?`Faz ${dias} ${dias===1?'dia':'dias'} do seu último backup. Leva 10 segundos.`:'Você ainda não fez backup dos seus treinos. Leva 10 segundos.';
 window.FORJA_BK={bkRef,bkLigado,bkHorarios,bkTexto,bkData};
+
+// ===== trocar o exercício de um registro antigo (puro; em window.FORJA_TROCA só para testes) =====
+// altera SÓ o campo ex do item; na 1ª troca guarda o original em exOrig (nunca sobrescreve um exOrig que já existe)
+function trocarExItem(sessoes,sid,idx,novo){
+  const s=(Array.isArray(sessoes)?sessoes:[]).find(x=>x&&x.id===sid),it=s?.itens?.[idx];
+  if(!it||typeof novo!=='string'||!novo||it.ex===novo)return null;
+  const ant={ex:it.ex,tinha:Object.prototype.hasOwnProperty.call(it,'exOrig'),exOrig:it.exOrig};
+  if(!it.exOrig)it.exOrig=it.ex;
+  it.ex=novo;return ant}
+function desfazerTrocaEx(sessoes,sid,idx,ant){
+  const s=(Array.isArray(sessoes)?sessoes:[]).find(x=>x&&x.id===sid),it=s?.itens?.[idx];
+  if(!it||!ant)return false;
+  it.ex=ant.ex;if(ant.tinha)it.exOrig=ant.exOrig;else delete it.exOrig;return true}
+window.FORJA_TROCA={trocarExItem,desfazerTrocaEx};
+// ===== nome do backup em Downloads (puro; em window.FORJA_BKP só para testes) =====
+// primeiro nome livre: forja-backup-AAAA-MM-DD.json, depois " (1)", " (2)"... Nunca sobrescreve.
+function nomeBackupLivre(fn,existentes){
+  const usados=new Set((existentes||[]).map(String)),m=String(fn).match(/^(.*?)(\.[^.]*)?$/),base=m[1],ext=m[2]||'';
+  if(!usados.has(fn))return fn;
+  for(let n=1;n<1000;n++){const c=`${base} (${n})${ext}`;if(!usados.has(c))return c}
+  return `${base} (${Date.now()})${ext}`}
+// texto da confirmação: sempre o nome REAL devolvido pelo sistema (pode ser diferente do pedido); sem nome real, não inventa
+const textoBackupSalvo=real=>real?'Backup salvo em Downloads: '+real:'Backup salvo em Downloads';
+window.FORJA_BKP={nomeBackupLivre,textoBackupSalvo};
 // ===== Proteína: atalhos de alimentos (contas puras; window.FORJA_ALIM só para testes) =====
 const AL_PROT=[0.5,300],AL_KCAL=[0,3000],AL_NOME=30;
 const AL_SUG=[['Ovo cozido',6],['Concha de feijão',6],['Pão francês',4],['Fatia de queijo',3.5],['Fatia de presunto',2],['Copo de leite',8],['Iogurte',6],['Aveia (30 g)',4],['PTS (30 g secos)',15],['Sardinha em lata',18],['Frango (100 g)',27]];
@@ -955,7 +979,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.17.14';
+const VERSAO='2026.12.18.15';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -969,11 +993,12 @@ let pedidoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e;if(rota==='ajustes')instalar()});
 window.addEventListener('appinstalled',()=>{pedidoInstalar=null;toast('Forja instalado no celular');if(rota==='ajustes')instalar()});
 if(!NATIVO&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage?.persist?.()}catch(e){}});
-const INC_PADRAO={'Máquina':5,'Halteres':2,'Polia':2.5,'Barra':2.5,'Barra W':2.5,'Kettlebell':4,'Peso corporal':2.5,'Outro':2.5};
+const INC_PADRAO={'Máquina':5,'Halteres':2,'Polia':2.5,'Barra':2.5,'Barra W':2.5,'Kettlebell':4,'Peso corporal':2.5,'Outro':2.5,'Máquina de anilhas':2.5};
 const r2=x=>Math.round(x*100)/100;
 const kgS=v=>v?String(r2(v)).replace('.',','):'';
 const incE=e=>{const v=num(S.cfg.incrementos?.[e]);return v>0?v:(INC_PADRAO[e]??2.5)};
 const incr=id=>incE(EXM[id]?.e);
+const EQ_ANILHA='Máquina de anilhas',AJ_ANILHA='Anote só as anilhas que você colocou. Vazio ou 0 = sem anilha.',ehAnilha=id=>EXM[id]?.e===EQ_ANILHA;
 const faixa=r=>{const m=String(r??'').match(/\d+/g);if(!m)return null;const a=+m[0],b=+(m[1]??m[0]);return{min:Math.min(a,b),max:Math.max(a,b)}};
 const metaTxt=(s,it)=>{const kg=num(s?.kg),r=s?.reps||'–';if(emTempo(it.ex,it.reps))return r+' s';return kg?`${fmtN(kg)} kg × ${r}`:r+' reps'};
 const proxTxt=(it,k)=>{const s=it.series[k];if(s.tipo==='a')return'Próxima: aquecimento · '+metaTxt(s,it);return`Próxima: série ${it.series.slice(0,k+1).filter(x=>x.tipo!=='a').length} · ${metaTxt(s,it)}`};
@@ -998,6 +1023,11 @@ function metaHoje(ex,reps,carga,n){
   const esf=ant.it.esforco;
   if(esf==='pesado'){out.pesado=true;for(let k=0;k<n;k++){const p=de(k);push(p.kg,p.reps)}out.motivo='Você marcou Pesado demais: repita a carga e as reps da última vez.';return out}
   const R=x=>num(x.reps)||0,topo=w.every(x=>R(x)>=f.max),longe=w.every(x=>R(x)>=f.max+3),facil=esf==='facil',mx=Math.max(0,...w.map(x=>num(x.kg)||0));
+  if(!mx&&topo&&ehAnilha(ex)){   // máquina de anilhas: sem anilha e no topo em todas as séries -> coloca o menor incremento e volta ao começo da faixa
+    const inc=incr(ex);out.topo=true;out.subiu=true;out.dest=kgS(inc)+' kg';
+    for(let k=0;k<n;k++)push(kgS(inc),f.min);
+    out.motivo=`Você bateu o topo da faixa em todas as séries sem anilha: hoje coloque ${out.dest} e volte para ${f.min} reps.`;
+    return out}
   if(!mx){
     out.topo=topo;for(let k=0;k<n;k++){const p=de(k);push('',topo?f.max+1:Math.min(R(p)+(facil?2:1),f.max))}
     out.motivo=topo?`Você bateu o topo da faixa em todas as séries: hoje tente ${f.max+1} reps em cada série.`:facil?`Você marcou Fácil e ainda não chegou no topo de ${f.max} reps: tente 2 reps a mais em cada série.`:`Ainda não chegou no topo de ${f.max} reps: tente 1 rep a mais em cada série.`;
@@ -1047,6 +1077,7 @@ function painel(it,i,k,nw){
    <div class="pn-h"><b>${esc(tit)}</b>${m.subiu&&s.tipo!=='a'?'<span class="selo">↑ subiu a carga</span>':''}</div>
    ${s.tipo!=='a'&&it.series.findIndex(x=>x.tipo!=='a')===k?recHtml(m):''}
    <div class="pn-big"><span class="big" id="pn-big">${bigHtml(s.kg,s.reps,tm)}</span></div>
+   ${ehAnilha(it.ex)&&!tm?`<p class="mut" style="font-size:13px;margin:0 0 8px;text-align:center">${esc(AJ_ANILHA)}</p>`:''}
    <div class="pn-g">${st('kg','Carga (kg)','decimal','carga')}${st('reps',tm?'Tempo (s)':'Repetições','numeric',tm?'tempo':'repetições')}</div>
    <button class="btn hot feito" data-a="feito" data-i="${i}" data-k="${k}">${ICON.ok} Feito</button>
    <button class="btn alt dm" data-a="descansar" data-i="${i}">${ICON.timer} Descansar · ${esc(it.desc||60)}s</button></div>`;
@@ -1182,6 +1213,52 @@ function verEx(id,ctx){
   ${e.img?'<p class="mut" style="font-size:13px;margin-top:16px">Fotos: Free Exercise DB (domínio público). Os vídeos abrem no YouTube, fora do app.</p>':''}`);
 }
 
+// ===== Histórico: trocar exercício de um registro =====
+let TX=null,trU=null,trT=null;
+function trSnackFecha(){clearTimeout(trT);const el=document.querySelector('.tr-snack');if(!el)return;el.classList.remove('on');if(REDUZ())el.remove();else setTimeout(()=>el.remove(),300);trU=null}
+function trSnack(txt,u){
+  clearTimeout(trT);document.querySelector('.tr-snack')?.remove();
+  const el=document.createElement('div');el.className='cd-snack tr-snack';el.setAttribute('role','status');
+  el.innerHTML=`<div class="cd-sn"><span>${esc(txt)}</span><button class="cd-un" data-a="trdesf">Desfazer</button></div>`;
+  document.body.append(el);requestAnimationFrame(()=>el.classList.add('on'));trU=u;trT=setTimeout(trSnackFecha,6000)}
+function trDepois(sid){
+  const aberto=document.querySelector('details.hist[open]')?.dataset.sid||sid;
+  vEvo();const d=[...document.querySelectorAll('details.hist')].find(x=>x.dataset.sid===aberto);if(d)d.open=true;
+}
+function trAplica(sid,ix,novo,txt){
+  const ant=trocarExItem(S.sessoes,sid,ix,novo);if(!ant)return false;
+  const ses=S.sessoes.find(x=>x.id===sid);salvarItem('sessoes',ses);
+  trDepois(sid);trSnack(txt,{sid,ix,ant});return true}
+function trDesfaz(){
+  const u=trU;if(!u)return;if(desfazerTrocaEx(S.sessoes,u.sid,u.ix,u.ant)){salvarItem('sessoes',S.sessoes.find(x=>x.id===u.sid));trSnackFecha();trDepois(u.sid);toast('Troca desfeita')}}
+function trListaHtml(){
+  const atual=TX&&S.sessoes.find(x=>x.id===TX.sid)?.itens?.[TX.ix]?.ex;
+  const l=filtrar({q:TX?.q||''}).filter(e=>e.id!==atual);
+  return l.map(e=>`<button class="lrow" data-a="trpick" data-ex="${esc(e.id)}">${thumb(e)}<div><b>${esc(e.n)}</b><span>${esc(e.g)} · ${esc(e.e)}</span></div><span class="mut">${ICON.right||''}</span></button>`).join('')||'<p class="mut">Nada encontrado.</p>'}
+function trVista(v){
+  const f=folhaAt;if(!f||!TX)return;TX.v=v;const c=f.el.querySelector('.tx-c');if(!c)return;
+  const it=S.sessoes.find(x=>x.id===TX.sid)?.itens?.[TX.ix];if(!it){fecharFolha();return}
+  if(v==='lista'){
+    f.el.querySelector('.fl-hd h2').textContent='Trocar exercício';
+    c.innerHTML=`<p class="mut" style="margin:0 0 12px">Registro atual: <b>${esc(EXM[it.ex]?.n||it.ex)}</b></p><div class="field"><input id="tx-q" type="search" placeholder="Buscar na biblioteca" aria-label="Buscar exercício" value="${esc(TX.q||'')}"></div><div id="tx-l" style="margin-top:8px">${trListaHtml()}</div>`;
+    $('#tx-q').addEventListener('input',e=>{TX.q=e.target.value;$('#tx-l').innerHTML=trListaHtml()})}
+  else{
+    f.el.querySelector('.fl-hd h2').textContent='Confirmar troca';
+    c.innerHTML=`<div class="tx-cf"><p style="margin:0 0 4px"><span class="mut">De:</span> <b>${esc(EXM[it.ex]?.n||it.ex)}</b></p><p style="margin:0 0 16px"><span class="mut">Para:</span> <b>${esc(EXM[TX.novo]?.n||TX.novo)}</b></p>
+     <p class="mut" style="margin:0 0 12px">Fica igual neste registro: séries, cargas, repetições, nota e esforço.</p>
+     <p style="margin:0 0 20px">As cargas passam a contar no histórico do novo exercício. Cargas de máquinas diferentes não são comparáveis.</p>
+     <button class="btn hot wide" data-a="trok">Trocar exercício</button><button class="btn alt wide" style="margin-top:8px" data-a="trvolta">Voltar</button></div>`}
+  f.el.querySelector('.fl-p').scrollTop=0}
+function abrirTroca(sid,ix){
+  if(folhaAt)return;const it=S.sessoes.find(x=>x.id===sid)?.itens?.[ix];if(!it)return;
+  TX={sid,ix,q:'',novo:null,v:'lista'};
+  abrirFolha({titulo:'Trocar exercício',html:'<div class="tx-c"></div>',aoVoltar:()=>trVista('lista'),aoFechar:()=>{TX=null}});trVista('lista')}
+function trPick(id){const f=folhaAt;if(!f||!TX)return;TX.novo=id;try{history.pushState({forjaFolha:1},'');f.nivel=(f.nivel||0)+1}catch(e){}trVista('conf')}
+function trOk(){
+  if(!TX||!TX.novo)return;const {sid,ix,novo}=TX,it=S.sessoes.find(x=>x.id===sid)?.itens?.[ix];if(!it)return;
+  const de=EXM[it.ex]?.n||it.ex,para=EXM[novo]?.n||novo;
+  fecharFolha();setTimeout(()=>trAplica(sid,ix,novo,`Trocado: ${de} → ${para}`),REDUZ()?0:540)}
+
 // ===== Biblioteca =====
 const F={q:'',g:'',e:'',t:''};
 function vBib(){
@@ -1247,6 +1324,7 @@ function vFicha(){
      <button data-a="ver" data-ex="${esc(e.id)}" aria-label="Ver execução de ${esc(e.n)}">${thumb(e)}</button>
      <div><b>${esc(e.n)}</b> <span class="mut" style="font-size:13px">· ${esc(e.g)}</span>
       <div class="nums">${[['series','Séries','number'],['reps','Reps','text'],['desc','Descanso (s)','number'],['carga','Carga (kg)','text']].map(([k,l,t])=>`<label><input id="f-${esc(it.id)}-${k}" data-k="${k}" data-i="${i}" type="${t}" inputmode="${k==='reps'?'text':'decimal'}" value="${esc(it[k])}" aria-label="${l}"><span>${l}</span></label>`).join('')}</div>
+      ${ehAnilha(it.ex)?`<p class="mut" style="font-size:13px;margin:6px 0 0">${esc(AJ_ANILHA)}</p>`:''}
       <input class="nota" id="f-${esc(it.id)}-ajuste" data-k="ajuste" data-i="${i}" value="${esc(it.ajuste||'')}" placeholder="Ajuste do aparelho (ex.: banco 4)" aria-label="Ajuste do aparelho">
       <input class="nota" id="f-${esc(it.id)}-nota" data-k="nota" data-i="${i}" value="${esc(it.nota||'')}" placeholder="Anotação: pegada, como executar…" aria-label="Anotação"></div>
      <div class="tools"><button class="ib" data-a="mv" data-i="${i}" data-o="-1" aria-label="Subir">${ICON.up}</button><button class="ib" data-a="mv" data-i="${i}" data-o="1" aria-label="Descer">${ICON.down}</button><button class="ib" data-a="troca" data-i="${i}" aria-label="Substituir">${ICON.swap}</button><button class="ib" data-a="rm" data-i="${i}" aria-label="Remover">${ICON.del}</button></div>
@@ -2164,8 +2242,8 @@ function vEvo(){
     h+=cardioHtml();
   }else{
     const ses=[...S.sessoes].sort((a,b)=>b.data.localeCompare(a.data));
-    h+=ses.length?ses.map(s=>`<details class="card hist"><summary><div><h3>Treino ${esc(s.diaNome)} · ${esc(s.titulo||'')}</h3><span class="mut" style="font-size:14px">${esc(fmtDL(s.data))} · ${s.dur||0} min</span></div><b>${fmtN(volSessao(s))} kg</b></summary>
-    <table class="tb" style="margin-top:8px"><tbody>${s.itens.map(i=>`<tr><td>${esc(EXM[i.ex]?.n||i.ex)}${i.nota?`<br><span class="mut" style="font-size:13px">${esc(i.nota)}</span>`:''}</td><td class="mut">${i.series.map(x=>`${x.tipo?esc(TIPOL[x.tipo]||'')+' ':''}${esc(x.kg||0)}×${esc(x.reps)}${x.pr?' (PR)':''}`).join(' · ')}</td></tr>`).join('')}</tbody></table>
+    h+=ses.length?ses.map(s=>`<details class="card hist" data-sid="${esc(s.id)}"><summary><div><h3>Treino ${esc(s.diaNome)} · ${esc(s.titulo||'')}</h3><span class="mut" style="font-size:14px">${esc(fmtDL(s.data))} · ${s.dur||0} min</span></div><b>${fmtN(volSessao(s))} kg</b></summary>
+    <table class="tb" style="margin-top:8px"><tbody>${s.itens.map((i,ix)=>`<tr><td>${esc(EXM[i.ex]?.n||i.ex)}${i.exOrig&&i.exOrig!==i.ex?`<br><span class="mut" style="font-size:13px">Original: ${esc(EXM[i.exOrig]?.n||i.exOrig)}</span>`:''}${i.nota?`<br><span class="mut" style="font-size:13px">${esc(i.nota)}</span>`:''}<br><span class="row" style="gap:0 8px;margin:2px 0 0 -10px;flex-wrap:wrap"><button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="trex" data-sid="${esc(s.id)}" data-ix="${ix}">Trocar exercício deste registro</button>${i.exOrig&&i.exOrig!==i.ex?`<button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="trorig" data-sid="${esc(s.id)}" data-ix="${ix}">Voltar ao original</button>`:''}</span></td><td class="mut">${i.series.map(x=>`${x.tipo?esc(TIPOL[x.tipo]||'')+' ':''}${esc(x.kg||0)}×${esc(x.reps)}${x.pr?' (PR)':''}`).join(' · ')}</td></tr>`).join('')}</tbody></table>
     <button class="btn sm ghost dg" style="margin-top:12px" data-a="delsess" data-id="${esc(s.id)}">Apagar este treino</button></details>`).join(''):'<p class="mut">Nenhum treino concluído ainda.</p>';
   }
   $('#view').innerHTML=h;
@@ -2481,7 +2559,22 @@ function txtBackup(){const n=diasBackup();return n==null?'Você ainda não fez b
 function backupFeito(){S.cfg.ultimoBackup=hoje();salvarPerfil();bkSync();if(rota==='inicio'||rota==='ajustes')render()}
 function dadosBackup(){const sem=x=>x.map(({pend,...r})=>r);return JSON.stringify({app:'forja',versao:2,data:hoje(),ficha:S.ficha?(({pend,...r})=>r)(S.ficha):null,meta:S.meta,custom:S.custom,cfg:S.cfg,atual:S.atual||null,sessoes:sem(S.sessoes),medidas:sem(S.medidas),corpo:S.corpo,agua:S.agua,cardio:S.cardio,alimentos:S.alimentos,alimentosLog:S.alimentosLog})}
 // backup dentro do aplicativo: salva em Documents e abre o menu de compartilhar do Android
+let bkUri='';
+// Android 10+: grava direto em Downloads (MediaStore, sem permissão nova). Devolve true quando a tela já foi tratada (sucesso OU erro);
+// false só quando o Android é antigo (8–9) ou não há o plugin: aí vale o caminho de antes (Documents + compartilhar)
+async function salvarEmDownloads(txt,fn){
+  const fa=FAj();if(!fa?.salvarBackup)return false;
+  let nomes=[];try{nomes=(await fa.nomesBackup({prefixo:fn.replace(/\.json$/,'')}))?.nomes||[]}catch(e){}
+  const pedido=nomeBackupLivre(fn,nomes);let r;
+  try{r=await fa.salvarBackup({nome:pedido,texto:txt})}
+  catch(e){if(e?.code==='ANTIGO'||/antigo/i.test(String(e?.message||'')))return false;
+    toast('Não consegui salvar o backup (sem espaço ou erro ao gravar).','',5000);return true}
+  bkUri=r?.uri||'';backupFeito();   // só marca como feito depois de gravar de verdade
+  const real=r?.nome||null;          // nome REAL lido de volta do sistema (pode ser diferente do pedido)
+  abrirFolha({titulo:'Backup salvo',html:`<p style="margin:0 0 20px">${esc(textoBackupSalvo(real))}</p><button class="btn hot wide" data-a="folhafechar">Fechar</button>${bkUri?'<button class="btn alt wide" style="margin-top:8px" data-a="bkcompartilhar">Compartilhar</button>':''}`});
+  return true}
 async function exportarNativo(txt,fn){
+  if(await salvarEmDownloads(txt,fn))return true;
   const fs=PL('Filesystem'),sh=PL('Share');if(!fs)return false;
   let uri=null,doc=false;
   try{const r=await fs.writeFile({path:fn,data:txt,directory:'DOCUMENTS',encoding:'utf8'});uri=r.uri;doc=true}catch(e){}
@@ -2597,6 +2690,9 @@ document.addEventListener('click',ev=>{
    cpper:()=>{corpoSem=+b.dataset.k;vEvo()},
    gocorpo:()=>irCorpo(b.dataset.r),
    agua:abrirAgua,prot:abrirProteina,folhafechar:()=>fecharFolha(),
+   trex:()=>abrirTroca(b.dataset.sid,+b.dataset.ix),trpick:()=>trPick(b.dataset.ex),trok:trOk,trvolta:()=>history.back(),trdesf:trDesfaz,
+   trorig:()=>{const it=S.sessoes.find(x=>x.id===b.dataset.sid)?.itens?.[+b.dataset.ix];if(it?.exOrig)trAplica(b.dataset.sid,+b.dataset.ix,it.exOrig,'Voltou ao exercício original')},
+   bkcompartilhar:async()=>{try{await FAj()?.compartilhar({uri:bkUri})}catch(e){toast('Não consegui abrir o compartilhar')}},
    ptq:()=>ptToque(b.dataset.id,b),ptdesf:ptDesfaz,ptdel:()=>ptApagaItem(b),ptsomar:ptSomar,ptsug:()=>ptSugAdd(b.dataset.n),
    ptpronto:()=>{ptSug=false;ptAdd=new Set();ptVista(ptV,1)},ptlista:()=>ptIr('lista'),ptvolta:ptVolta,ptnovo:()=>ptIr('form'),ptedit:()=>ptIr('form',b.dataset.id),ptsalvar:ptSalvar,ptapagar:ptApagarAtalho,
    pthoje:()=>{ptHojeAb=!ptHojeAb;b.setAttribute('aria-expanded',String(ptHojeAb));const l=$('#pt-hl');if(l)l.hidden=!ptHojeAb;},
@@ -2632,6 +2728,8 @@ document.addEventListener('click',ev=>{
 });
 
 // ===== início =====
+// só para testes: dá acesso de leitura ao estado e às contas de sugestão
+window.FORJA_T={S,metaHoje,histEx,recordes,incr,exm:()=>EXM,vEvo:()=>vEvo()};
 async function start(){
   try{if(Array.isArray(window.FORJA_EX))BASE=window.FORJA_EX;else{const r=await fetch('exercicios.json');BASE=await r.json()}}catch(e){$('#view').innerHTML='<p>Não foi possível carregar os exercícios. Recarregue a página.</p>';return}
   registrar();S.cfg.incrementos={...INC_PADRAO,...(S.cfg.incrementos||{})};window.forjaTema?.(temaAtual());migrarPesos();rodarMigDesenv();bkBase();verificarOnb();render();conectar();ligarNotif();

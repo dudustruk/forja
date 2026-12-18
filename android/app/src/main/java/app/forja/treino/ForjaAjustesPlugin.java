@@ -4,19 +4,29 @@ import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
-/** Canais "Descanso", "Água" e "Backup" (só vibram, sem som) e atalhos para as telas de permissão do Android. */
+/** Canais "Descanso", "Água" e "Backup" (só vibram, sem som), atalhos para as telas de permissão do Android e o backup direto em Downloads. */
 @CapacitorPlugin(name = "ForjaAjustes")
 public class ForjaAjustesPlugin extends Plugin {
 
@@ -120,5 +130,114 @@ public class ForjaAjustesPlugin extends Plugin {
             abrir(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName())));
         }
         call.resolve();
+    }
+
+    // ---- Backup direto em Downloads (Android 10+, MediaStore, sem permissão de armazenamento) ----
+
+    /** (o prefixo é sempre do tipo forja-backup-AAAA-MM-DD, sem % nem _)
+     * Nomes que já existem em Downloads começando com o prefixo (só os que o app enxerga: no Android 11+ são os que ele mesmo criou). */
+    @PluginMethod
+    public void nomesBackup(PluginCall call) {
+        JSArray nomes = new JSArray();
+        String prefixo = call.getString("prefixo", "");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try (Cursor c = getContext().getContentResolver().query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    new String[] { MediaStore.MediaColumns.DISPLAY_NAME },
+                    MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?",
+                    new String[] { prefixo + "%" },
+                    null)) {
+                while (c != null && c.moveToNext()) {
+                    String n = c.getString(0);
+                    if (n != null) nomes.put(n);
+                }
+            } catch (Exception e) {
+                // sem lista: o JS usa o nome pedido e o sistema renomeia se precisar
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("nomes", nomes);
+        call.resolve(r);
+    }
+
+    /**
+     * Grava o backup em Downloads. IS_PENDING=1 durante a escrita; só vira 0 depois de escrever e fechar o fluxo.
+     * Se falhar no meio, apaga a entrada incompleta. Devolve o nome REAL lido de volta (o sistema pode ter renomeado).
+     * Android 8-9: rejeita com o código ANTIGO e o JS usa o caminho de antes (Documents + compartilhar).
+     */
+    @PluginMethod
+    public void salvarBackup(PluginCall call) {
+        String nome = call.getString("nome");
+        String texto = call.getString("texto");
+        if (nome == null || nome.isEmpty() || texto == null) {
+            call.reject("dados incompletos");
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            call.reject("antigo", "ANTIGO");
+            return;
+        }
+        ContentResolver cr = getContext().getContentResolver();
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, nome);
+        v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+        v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        Uri uri = null;
+        try {
+            uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+            if (uri == null) throw new IOException("não foi possível criar o arquivo");
+            try (OutputStream os = cr.openOutputStream(uri, "wt")) {
+                if (os == null) throw new IOException("não foi possível abrir o arquivo");
+                os.write(texto.getBytes(StandardCharsets.UTF_8));
+                os.flush();
+            }
+            ContentValues pronto = new ContentValues();
+            pronto.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            cr.update(uri, pronto, null, null);
+            String real = null;
+            try (Cursor c = cr.query(uri, new String[] { MediaStore.MediaColumns.DISPLAY_NAME }, null, null, null)) {
+                if (c != null && c.moveToFirst()) real = c.getString(0);
+            } catch (Exception e) {
+                real = null; // sem nome confirmado: o JS não mostra nome
+            }
+            JSObject r = new JSObject();
+            if (real != null && !real.isEmpty()) r.put("nome", real);
+            r.put("uri", uri.toString());
+            call.resolve(r);
+        } catch (Exception e) {
+            if (uri != null) {
+                try {
+                    cr.delete(uri, null, null); // não deixa backup pela metade em Downloads
+                } catch (Exception ignorar) {
+                }
+            }
+            call.reject("falha ao gravar: " + e.getMessage());
+        }
+    }
+
+    /** Abre o menu de compartilhar do Android com o arquivo já salvo. */
+    @PluginMethod
+    public void compartilhar(PluginCall call) {
+        String u = call.getString("uri");
+        if (u == null || u.isEmpty()) {
+            call.reject("sem arquivo");
+            return;
+        }
+        try {
+            Uri uri = Uri.parse(u);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("application/json");
+            i.putExtra(Intent.EXTRA_STREAM, uri);
+            i.putExtra(Intent.EXTRA_SUBJECT, "Backup do Forja");
+            i.setClipData(ClipData.newRawUri("Backup do Forja", uri));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent ch = Intent.createChooser(i, "Enviar backup");
+            ch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(ch);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("não foi possível compartilhar: " + e.getMessage());
+        }
     }
 }
