@@ -988,7 +988,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.18.16';
+const VERSAO='2026.12.18.17';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -1099,7 +1099,7 @@ function marcar(i,k,on){
   if(s.ok)cancelarRep();
   if(s.ok&&todoFeito()){fimDescanso();compFechado=false}
   else if(s.ok){const info=infoDesc(i,true);
-    if(descAuto()){descanso(it.desc||60,info);
+    if(descAuto()){descanso(it.desc||60,info);rest.it=it;
       if(!S.cfg.avisoDescanso){S.cfg.avisoDescanso=true;salvarPerfil();toast('O descanso começa sozinho quando você toca em Feito. Dá para desligar em Ferramentas e ajustes.','',6000)}}}
   vTreino();
 }
@@ -1269,6 +1269,102 @@ function trOk(){
   const de=EXM[it.ex]?.n||it.ex,para=EXM[novo]?.n||novo;
   fecharFolha();setTimeout(()=>trAplica(sid,ix,novo,`Trocado: ${de} → ${para}`),REDUZ()?0:540)}
 
+// ===== treino em andamento: trocar o exercício e deixar para o fim da fila =====
+// A ordem da fila é a ordem de S.atual.itens; o "atual" é S.atual.aberto. Séries feitas ficam dentro do item, então mover o item não perde nada.
+let TW=null,twU=null;
+const twFeita=it=>it.series.some(s=>s.ok);
+const twVivo=id=>vivo(EXM[id]);
+function twEquiv(it){
+  const o=EXM[it.ex];if(!o||!S.atual)return[];
+  const hojeEx=new Set(S.atual.itens.map(x=>x.ex)),om=o.m||[];
+  return EX.filter(e=>vivo(e)&&e.g===o.g&&!hojeEx.has(e.id))
+    .map(e=>({e,h:histEx(e.id).length>0,sm:(e.m||[]).filter(m=>om.includes(m)).length,mt:e.t===o.t,de:e.e!==o.e}))
+    .sort((a,b)=>(b.h-a.h)||((b.sm>0)-(a.sm>0))||(b.sm-a.sm)||(b.mt-a.mt)||(b.de-a.de)||a.e.n.localeCompare(b.e.n,'pt'));
+}
+// item da ficha (do dia deste treino) que corresponde ao item de hoje; só vale se aparecer exatamente uma vez
+function twFichaItem(it){
+  const d=S.ficha?.dias?.find(x=>x.id===S.atual?.diaId);if(!d)return null;
+  let c=d.itens.filter(x=>x.ex===it.ex);if(!c.length&&it.exOrig)c=d.itens.filter(x=>x.ex===it.exOrig);
+  return c.length===1?c[0]:null}
+function twTrocar(i,novo,ficha){
+  const a=S.atual;if(!a)return null;const it=a.itens[i];
+  if(!it||twFeita(it)||!twVivo(novo)||novo===it.ex||a.itens.some(x=>x.ex===novo))return null;
+  const snap={i,novo,item:JSON.parse(JSON.stringify(it)),aberto:a.aberto,fichaPrev:null};
+  const n=it.series.filter(s=>s.tipo!=='a').length||3,base=itemDe(novo);
+  const ni=montarItem({ex:novo,series:n,reps:base.reps,desc:it.desc,carga:'',nota:'',ajuste:''});
+  const orig=it.exOrig||it.ex;if(orig!==novo)ni.exOrig=orig;   // nunca grava exOrig igual ao ex; voltar ao original remove
+  if(!histEx(novo).length)ni.meta.semHist=true;
+  if(ficha){const f=twFichaItem(it);if(f){snap.fichaPrev={ref:f,ex:f.ex,carga:f.carga};f.ex=novo;f.carga='';salvarPerfil()}}
+  a.itens[i]=ni;if(rest&&rest.it===it)rest.it=ni;
+  salvarAtual();return snap}
+function twDesfazTroca(u){
+  const a=S.atual;if(!a||!u)return false;const cur=a.itens[u.i];
+  if(!cur||cur.ex!==u.novo||twFeita(cur))return false;
+  a.itens[u.i]=u.item;a.aberto=u.aberto;if(rest&&rest.it===cur)rest.it=u.item;
+  const fp=u.fichaPrev;if(fp&&S.ficha.dias.some(d=>d.itens.includes(fp.ref))){fp.ref.ex=fp.ex;fp.ref.carga=fp.carga;salvarPerfil()}
+  salvarAtual();return true}
+function twFim(i){
+  const a=S.atual;if(!a||i<0||i>=a.itens.length-1)return null;
+  const snap={ordem:a.itens.slice(),aberto:a.aberto,item:a.itens[i]};
+  const it=a.itens.splice(i,1)[0];a.itens.push(it);
+  let j=a.itens.findIndex((x,k)=>k>=i&&!x.series.every(y=>y.ok));if(j<0)j=a.itens.length-1;
+  a.aberto=j;salvarAtual();return snap}
+function twDesfazFim(u){
+  const a=S.atual;if(!a||!u||a.itens.length!==u.ordem.length||a.itens.at(-1)!==u.item||!u.ordem.every(x=>a.itens.includes(x)))return false;
+  a.itens.splice(0,a.itens.length,...u.ordem);a.aberto=u.aberto;salvarAtual();return true}
+// o texto "Próximo: ..." do descanso (e o da notificação) acompanha a fila
+function restInfo(){
+  if(!rest||!rest.it||!S.atual)return;const i=S.atual.itens.indexOf(rest.it);if(i<0)return;
+  rest.info=infoDesc(i,false);if(notAg)agendarFim()}
+function twDepois(){restInfo();vTreino();const ab=S.atual?.aberto;if(ab>=0)requestAnimationFrame(()=>document.getElementById('wx-'+ab)?.scrollIntoView({block:'nearest',behavior:REDUZ()?'auto':'smooth'}))}
+function twSnack(txt,u){
+  clearTimeout(trT);document.querySelector('.tr-snack')?.remove();
+  const el=document.createElement('div');el.className='cd-snack tr-snack';el.setAttribute('role','status');
+  el.innerHTML=`<div class="cd-sn"><span>${esc(txt)}</span><button class="cd-un" data-a="twdesf">Desfazer</button></div>`;
+  document.body.append(el);requestAnimationFrame(()=>el.classList.add('on'));twU=u;trT=setTimeout(()=>{trSnackFecha();twU=null},6000)}
+function twDesf(){
+  const u=twU;if(!u)return;twU=null;trSnackFecha();
+  const ok=u.t==='fim'?twDesfazFim(u):twDesfazTroca(u);
+  if(ok){twDepois();toast(u.t==='fim'?'Ordem de volta':'Troca desfeita')}}
+function twBotoes(it,i){
+  const a=S.atual,fe=twFeita(it),ult=i>=a.itens.length-1;
+  const og=it.exOrig&&it.exOrig!==it.ex&&twVivo(it.exOrig)&&!a.itens.some(x=>x.ex===it.exOrig)?EXM[it.exOrig]:null;
+  return`<button class="btn sm ghost" data-a="twabrir" data-i="${i}" ${fe?'disabled aria-disabled="true"':''}>${ICON.swap} Trocar exercício</button><button class="btn sm ghost" data-a="twfim" data-i="${i}" ${ult?'disabled aria-disabled="true"':''}>Deixar para o fim</button>${og&&!fe?`<button class="btn sm ghost" style="white-space:normal;line-height:1.25;text-align:left" data-a="tworig" data-i="${i}">Voltar ao original (${esc(og.n)})</button>`:''}${fe?'<span class="mut" style="flex-basis:100%;font-size:13px">Já há séries feitas neste exercício.</span>':''}`}
+function twLinha(x){const e=x.e||x;return`<button class="lrow" data-a="twpick" data-ex="${esc(e.id)}">${thumb(e)}<div><b>${esc(e.n)}</b><span>${esc(e.e)}${x.h?' · <span class="ajx" style="margin:0;font-size:12px;padding:2px 6px">Você já fez</span>':''}</span></div><span class="mut">${ICON.right||''}</span></button>`}
+function twVista(v){
+  const f=folhaAt;if(!f||!TW)return;TW.v=v;const c=f.el.querySelector('.tw-c'),it=S.atual?.itens?.[TW.i];if(!c||!it||it!==TW.it){fecharFolha();return}
+  const nome=EXM[it.ex]?.n||it.ex,h2=f.el.querySelector('.fl-hd h2');
+  if(v==='lista'){
+    h2.textContent='Trocar exercício';const eq=twEquiv(it),top=eq.slice(0,6);
+    c.innerHTML=`<p class="mut" style="margin:0 0 12px">Agora: <b>${esc(nome)}</b></p>${top.length?`<div>${top.map(twLinha).join('')}</div>`:'<p class="mut">Nenhum equivalente livre no mesmo grupo.</p>'}<button class="btn alt wide" style="margin-top:12px" data-a="twtodos">Ver todos</button>`}
+  else if(v==='busca'){
+    h2.textContent='Buscar exercício';
+    c.innerHTML=`<div class="field"><input id="tw-q" type="search" placeholder="Buscar na biblioteca" aria-label="Buscar exercício" value="${esc(TW.q||'')}"></div><div id="tw-l" style="margin-top:8px">${twBuscaHtml()}</div>`;
+    $('#tw-q').addEventListener('input',e=>{TW.q=e.target.value;$('#tw-l').innerHTML=twBuscaHtml()})}
+  else{
+    h2.textContent='Confirmar troca';const novo=EXM[TW.novo],fi=twFichaItem(it),sem=!histEx(TW.novo).length,n=it.series.filter(s=>s.tipo!=='a').length||3;
+    c.innerHTML=`<div class="tx-cf"><p style="margin:0 0 4px"><span class="mut">De:</span> <b>${esc(nome)}</b></p><p style="margin:0 0 16px"><span class="mut">Para:</span> <b>${esc(novo?.n||TW.novo)}</b> <span class="mut">· ${esc(novo?.e||'')}</span></p>
+     <p class="mut" style="margin:0 0 12px">${n} ${n===1?'série':'séries'} · ${esc(repsTxt(itemDe(TW.novo).reps))}. ${sem?'Sem histórico neste exercício. Comece leve.':'A sugestão de carga vem do histórico dele.'}</p>
+     <p style="margin:0 0 16px">Vale só para o treino de hoje. Cargas de máquinas diferentes não são comparáveis.</p>
+     ${fi?`<label class="sw" style="margin:0 0 16px"><span><b>Trocar também na ficha, nos próximos treinos</b></span><input type="checkbox" id="tw-ficha"></label>`:''}
+     <button class="btn hot wide" data-a="twok">Trocar exercício</button><button class="btn alt wide" style="margin-top:8px" data-a="twvolta">Voltar</button></div>`}
+  f.el.querySelector('.fl-p').scrollTop=0}
+function twBuscaHtml(){
+  const hojeEx=new Set(S.atual.itens.map(x=>x.ex)),l=filtrar({q:TW?.q||''}).filter(e=>vivo(e)&&!hojeEx.has(e.id));
+  return l.map(e=>twLinha({e,h:histEx(e.id).length>0})).join('')||'<p class="mut">Nada encontrado.</p>'}
+function twEmpilha(v){const f=folhaAt;if(!f||!TW)return;try{history.pushState({forjaFolha:1},'');f.nivel=(f.nivel||0)+1}catch(e){}TW.st.push(v);twVista(v)}
+function twAbrir(i){
+  if(folhaAt||!S.atual)return;const it=S.atual.itens[i];if(!it||twFeita(it))return;
+  TW={i,it,q:'',novo:null,v:'lista',st:['lista']};
+  abrirFolha({titulo:'Trocar exercício',html:'<div class="tw-c"></div>',aoVoltar:()=>{if(!TW)return;TW.st.pop();twVista(TW.st.at(-1)||'lista')},aoFechar:()=>{TW=null}});twVista('lista')}
+function twOk(){
+  if(!TW||!TW.novo)return;const {i,it,novo}=TW,ficha=!!$('#tw-ficha')?.checked;
+  fecharFolha();
+  setTimeout(()=>{if(S.atual?.itens[i]!==it)return;const de=EXM[it.ex]?.n||it.ex,u=twTrocar(i,novo,ficha);if(!u)return;u.t='troca';twDepois();twSnack(`Trocado: ${de} → ${EXM[novo]?.n||novo}`,u)},REDUZ()?0:540)}
+function twOrig(i){
+  const a=S.atual;if(!a)return;const it=a.itens[i];if(!it||!it.exOrig||it.exOrig===it.ex)return;
+  const de=EXM[it.ex]?.n||it.ex,u=twTrocar(i,it.exOrig,false);if(!u)return;u.t='troca';twDepois();twSnack(`Voltou ao original: ${EXM[it.exOrig]?.n||it.exOrig}`,u)}
+
 // ===== Biblioteca =====
 const F={q:'',g:'',e:'',t:''};
 function vBib(){
@@ -1405,7 +1501,7 @@ function vTreino(){
    return`<div class="wx ${done?'done':''} ${open?'open':''}" id="wx-${i}">
    <button data-a="abre" data-i="${i}" aria-expanded="${open}">${thumb(e)}<div><h3>${esc(e.n)}</h3><span class="mut" style="font-size:14px">${it.series.filter(s=>s.ok).length}/${it.series.length} séries · ${esc(repsTxt(it.reps))} · ${it.desc}s de descanso</span>${open?`<span class="ajx" id="ajx-${i}" ${it.ajuste?'':'hidden'}>Ajuste: ${esc(it.ajuste||'')}</span>`:''}${m.parado?'<span class="stg">Parado há 3 treinos. Tente reduzir a carga 10% e subir de novo, ou trocar o exercício.</span>':''}</div><span style="color:${done?'var(--ink)':'var(--mut)'}">${done?ICON.ok:open?ICON.up:ICON.down}</span></button>
    ${done?comoFoi(it,i):''}
-   ${open?`<div class="wbody">${ck>=0?painel(it,i,ck,nw):`<div class="pn"><button class="btn alt dm" style="margin:0" data-a="descansar" data-i="${i}">${ICON.timer} Descansar · ${esc(it.desc||60)}s</button></div>`}<div class="wmed">${media(e,'play')}<div class="row" style="margin-top:8px"><button class="btn sm alt" data-a="verctx" data-ex="${esc(e.id)}">Ver execução</button><button class="btn sm ghost" data-a="trocatr" data-i="${i}">${ICON.swap} Trocar</button>${e.e==='Barra'?`<button class="btn sm ghost" data-a="anilhas" data-i="${i}">${ICON.plate} Anilhas</button>`:''}</div></div>
+   ${open?`<div class="wbody">${m.semHist&&!twFeita(it)?'<div class="sug"><span>Sem histórico neste exercício. Comece leve.</span></div>':''}${ck>=0?painel(it,i,ck,nw):`<div class="pn"><button class="btn alt dm" style="margin:0" data-a="descansar" data-i="${i}">${ICON.timer} Descansar · ${esc(it.desc||60)}s</button></div>`}<div class="wmed">${media(e,'play')}<div class="row" style="margin-top:8px"><button class="btn sm alt" data-a="verctx" data-ex="${esc(e.id)}">Ver execução</button>${twBotoes(it,i)}${e.e==='Barra'?`<button class="btn sm ghost" data-a="anilhas" data-i="${i}">${ICON.plate} Anilhas</button>`:''}</div></div>
     <div>
     ${m.topo?`<div class="sug">${ICON.flame}<span>Bateu o topo: pode adicionar peso ou trocar por uma variação mais difícil</span></div>`:''}
     ${aq?`<button class="btn sm alt" style="margin-bottom:12px" data-a="aquec" data-i="${i}">${ICON.plus} Adicionar aquecimento</button>`:''}
@@ -1536,7 +1632,7 @@ function prsLinhas(prs){ // uma linha discreta por exercício que bateu PR na se
   return[...m].map(([ex,v])=>`<div class="prl"><span class="ic">${ICON.trophy}</span><b style="font-size:15px;font-weight:500">Novo PR: ${esc(EXM[ex]?.n||ex)}, ${esc(fmtN(v.kg))} kg</b><span class="mut" style="font-size:13px">× ${esc(tx(v.reps))}</span></div>`).join('')}
 function concluir(){
   const a=S.atual;
-  const itens=a.itens.filter(i=>i.series.some(s=>s.ok)).map(i=>{const o={ex:i.ex,series:i.series.filter(s=>s.ok).map(s=>{const x={kg:s.kg,reps:s.reps,ok:true};if(s.tipo)x.tipo=s.tipo;if(s.pr)x.pr=1;return x})};if(i.nota)o.nota=i.nota;if(i.esforco)o.esforco=i.esforco;return o});
+  const itens=a.itens.filter(i=>i.series.some(s=>s.ok)).map(i=>{const o={ex:i.ex,series:i.series.filter(s=>s.ok).map(s=>{const x={kg:s.kg,reps:s.reps,ok:true};if(s.tipo)x.tipo=s.tipo;if(s.pr)x.pr=1;return x})};if(i.exOrig&&i.exOrig!==i.ex)o.exOrig=i.exOrig;if(i.nota)o.nota=i.nota;if(i.esforco)o.esforco=i.esforco;return o});
   if(!itens.length){toast('Marque pelo menos uma série antes de concluir');return}
   const anterior=[...S.sessoes].filter(s=>s.diaId===a.diaId).sort((x,y)=>y.data.localeCompare(x.data))[0];
   const sess={id:a.id,data:hoje()+'T'+new Date().toTimeString().slice(0,5),diaId:a.diaId,diaNome:a.diaNome,titulo:a.titulo,dur:Math.max(1,Math.round((Date.now()-a.inicio)/60000)),itens};
@@ -2268,7 +2364,7 @@ function vEvo(){
   }else{
     const ses=[...S.sessoes].sort((a,b)=>b.data.localeCompare(a.data));
     h+=ses.length?ses.map(s=>`<details class="card hist" data-sid="${esc(s.id)}"><summary><div><h3>Treino ${esc(s.diaNome)} · ${esc(s.titulo||'')}</h3><span class="mut" style="font-size:14px">${esc(fmtDL(s.data))} · ${s.dur||0} min</span></div><b>${fmtN(volSessao(s))} kg</b></summary>
-    <table class="tb" style="margin-top:8px"><tbody>${s.itens.map((i,ix)=>`<tr><td>${esc(EXM[i.ex]?.n||i.ex)}${i.exOrig&&i.exOrig!==i.ex?`<br><span class="mut" style="font-size:13px">Original: ${esc(EXM[i.exOrig]?.n||i.exOrig)}</span>`:''}${i.nota?`<br><span class="mut" style="font-size:13px">${esc(i.nota)}</span>`:''}<br><span class="row" style="gap:0 8px;margin:2px 0 0 -10px;flex-wrap:wrap"><button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="trex" data-sid="${esc(s.id)}" data-ix="${ix}">Trocar exercício deste registro</button>${i.exOrig&&i.exOrig!==i.ex?`<button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="trorig" data-sid="${esc(s.id)}" data-ix="${ix}">Voltar ao original</button>`:''}</span></td><td class="mut">${i.series.map(x=>`${x.tipo?esc(TIPOL[x.tipo]||'')+' ':''}${esc(x.kg||0)}×${esc(x.reps)}${x.pr?' (PR)':''}`).join(' · ')}</td></tr>`).join('')}</tbody></table>
+    <table class="tb" style="margin-top:8px"><tbody>${s.itens.map((i,ix)=>`<tr><td>${esc(EXM[i.ex]?.n||i.ex)}${i.exOrig&&i.exOrig!==i.ex?`<br><span class="mut" style="font-size:13px">Trocado (original: ${esc(EXM[i.exOrig]?.n||i.exOrig)})</span>`:''}${i.nota?`<br><span class="mut" style="font-size:13px">${esc(i.nota)}</span>`:''}<br><span class="row" style="gap:0 8px;margin:2px 0 0 -10px;flex-wrap:wrap"><button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="trex" data-sid="${esc(s.id)}" data-ix="${ix}">Trocar exercício deste registro</button>${i.exOrig&&i.exOrig!==i.ex?`<button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="trorig" data-sid="${esc(s.id)}" data-ix="${ix}">Voltar ao original</button>`:''}</span></td><td class="mut">${i.series.map(x=>`${x.tipo?esc(TIPOL[x.tipo]||'')+' ':''}${esc(x.kg||0)}×${esc(x.reps)}${x.pr?' (PR)':''}`).join(' · ')}</td></tr>`).join('')}</tbody></table>
     <button class="btn sm ghost dg" style="margin-top:12px" data-a="delsess" data-id="${esc(s.id)}">Apagar este treino</button></details>`).join(''):'<p class="mut">Nenhum treino concluído ainda.</p>';
   }
   $('#view').innerHTML=h;
@@ -2683,7 +2779,7 @@ document.addEventListener('click',ev=>{
    iniciar:()=>previa(b.dataset.d),
    comecar:()=>iniciar(b.dataset.d),
    voltarprev:()=>{prevDia=null;render();scrollTo(0,0)},
-   descansar:()=>{const it=S.atual.itens[i];descanso(it.desc||60,infoDesc(i,false))},
+   descansar:()=>{const it=S.atual.itens[i];descanso(it.desc||60,infoDesc(i,false));rest.it=it},
    abre:()=>{S.atual.aberto=b.dataset.keep?i:(S.atual.aberto===i?-1:i);salvarAtual();vTreino();document.getElementById('wx-'+i)?.scrollIntoView({block:'nearest',behavior:'smooth'})},
    ok:()=>{const it=S.atual.itens[i],k=+b.dataset.k,s=it.series[k];
      const kgi=$(`#s-${i}-${k}-kg`),ri=$(`#s-${i}-${k}-reps`);if(kgi)s.kg=kgi.value;if(ri)s.reps=ri.value;
@@ -2705,7 +2801,8 @@ document.addEventListener('click',ev=>{
    anilhas:()=>{const it=S.atual.itens[i];const s=it.series.find(x=>!x.ok)||it.series.at(-1);abrir(`<header><h2>Anilhas</h2><button class="x" data-a="fechar" aria-label="Fechar">×</button></header>${painelAnilhas(num(s?.kg)??'')}`);ligarAnilhas()},
    addserie:()=>{const it=S.atual.itens[i],l=it.series.at(-1)||{};it.series.push({kg:l.kg||'',reps:l.reps||'',ok:false,ant:''});salvarAtual();vTreino()},
    rmserie:()=>{S.atual.itens[i].series.pop();salvarAtual();vTreino()},
-   trocatr:()=>{const it=S.atual.itens[i];picker(id=>{S.atual.itens[i]=montarItem({ex:id,series:it.series.filter(x=>x.tipo!=='a').length||3,reps:it.reps,desc:it.desc,carga:'',nota:it.nota,ajuste:it.ajuste});salvarAtual();vTreino()},EXM[it.ex]?.g)},
+   twabrir:()=>twAbrir(i),twpick:()=>{if(TW){TW.novo=b.dataset.ex;twEmpilha('conf')}},twtodos:()=>twEmpilha('busca'),twok:twOk,twvolta:()=>history.back(),tworig:()=>twOrig(i),twdesf:twDesf,
+   twfim:()=>{const u=twFim(i);if(!u)return;u.t='fim';twDepois();twSnack('Deixado para o fim da fila',u)},
    addextr:()=>picker(id=>{S.atual.itens.push(montarItem(itemDe(id)));S.atual.aberto=S.atual.itens.length-1;salvarAtual();vTreino()}),
    r15:()=>{rest.fim=Math.max(rest.fim,Date.now())+15000;rest.tot=Math.max(rest.tot,Math.round((rest.fim-Date.now())/1000));rest.fim0=false;rest.b10=false;sincRep()},
    r15m:()=>{rest.fim=Math.max(Date.now(),rest.fim-15000);sincRep()},
@@ -2758,7 +2855,7 @@ document.addEventListener('click',ev=>{
 
 // ===== início =====
 // só para testes: dá acesso de leitura ao estado e às contas de sugestão
-window.FORJA_T={S,metaHoje,histEx,recordes,incr,exm:()=>EXM,vEvo:()=>vEvo()};
+window.FORJA_T={twEquiv,twTrocar,twDesfazTroca,twFim,twDesfazFim,twFichaItem,restInfo,rest:()=>rest,S,metaHoje,histEx,recordes,incr,exm:()=>EXM,vEvo:()=>vEvo()};
 async function start(){
   try{if(Array.isArray(window.FORJA_EX))BASE=window.FORJA_EX;else{const r=await fetch('exercicios.json');BASE=await r.json()}}catch(e){$('#view').innerHTML='<p>Não foi possível carregar os exercícios. Recarregue a página.</p>';return}
   registrar();S.cfg.incrementos={...INC_PADRAO,...(S.cfg.incrementos||{})};window.forjaTema?.(temaAtual());migrarPesos();rodarMigDesenv();bkBase();verificarOnb();render();conectar();ligarNotif();
