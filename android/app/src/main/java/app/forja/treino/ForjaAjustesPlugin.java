@@ -26,9 +26,50 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Canais "Descanso" (normal, forte e bem forte), "Água" e "Backup" (só vibram, sem som), atalhos para as telas de permissão do Android e o backup direto em Downloads. */
+/** Canais "Descanso" (normal, forte e bem forte), "Treino", "Água" e "Backup" (só vibram, sem som), atalhos para as telas de permissão do Android e o backup direto em Downloads. */
 @CapacitorPlugin(name = "ForjaAjustes")
 public class ForjaAjustesPlugin extends Plugin {
+
+    // instância viva (app aberto), para avisar o JavaScript quando um botão da notificação do treino é usado
+    private static volatile ForjaAjustesPlugin vivo;
+
+    @Override
+    public void load() {
+        vivo = this;
+    }
+
+    static void avisarTreino(org.json.JSONObject st) {
+        ForjaAjustesPlugin p = vivo;
+        if (p == null) return;
+        try {
+            p.notifyListeners("treinoMudou", new JSObject(st.toString()));
+        } catch (Exception e) { /* JS parado: ele lê o estado ao voltar */ }
+    }
+
+    @PluginMethod
+    public void treinoAtualizar(PluginCall call) {
+        try {
+            org.json.JSONObject r = ForjaTreino.atualizar(getContext(), new org.json.JSONObject(call.getData().toString()));
+            call.resolve(new JSObject(r.toString()));
+        } catch (Exception e) {
+            call.reject("Erro na notificação do treino", "ERRO");
+        }
+    }
+
+    @PluginMethod
+    public void treinoEstado(PluginCall call) {
+        try {
+            call.resolve(new JSObject(ForjaTreino.ler(getContext()).toString()));
+        } catch (Exception e) {
+            call.resolve(new JSObject());
+        }
+    }
+
+    @PluginMethod
+    public void treinoLimpar(PluginCall call) {
+        ForjaTreino.limpar(getContext());
+        call.resolve();
+    }
 
     static final String CANAL = "descanso";
     static final String CANAL_FORTE = "descanso_forte";
@@ -68,6 +109,8 @@ public class ForjaAjustesPlugin extends Plugin {
         cm.setSound(null, aa);
         cm.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(cm);
+
+        ForjaTreino.criarCanal(c, nm);
 
         NotificationChannel ag = new NotificationChannel(CANAL_AGUA, "Água", NotificationManager.IMPORTANCE_HIGH);
         ag.setDescription("Lembretes para beber água");

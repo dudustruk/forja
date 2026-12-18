@@ -20,6 +20,9 @@
             </intent-filter>
         </activity>
 
+        <!-- Botões e alarmes da notificação do treino (fechado para outros apps; não é permissão) -->
+        <receiver android:name=".ForjaTreinoReceiver" android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
