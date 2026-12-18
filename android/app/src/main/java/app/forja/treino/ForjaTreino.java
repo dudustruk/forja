@@ -41,6 +41,7 @@ public final class ForjaTreino {
     static volatile String ultRes = "nenhuma tentativa ainda";
     static volatile long ultQuando = 0, tentativas = 0, geracao = 0;
     static volatile boolean teste = false;
+    static volatile String ultBruto = "";
 
     private ForjaTreino() {}
 
@@ -54,6 +55,26 @@ public final class ForjaTreino {
         ultRes = r;
         ultQuando = System.currentTimeMillis();
         tentativas++;
+    }
+
+    /** Valores brutos que o Android respondeu agora (só para o diagnóstico; nenhuma decisão usa o checkSelfPermission). */
+    static String bruto(Context c, String origem) {
+        StringBuilder b = new StringBuilder(origem).append(" [").append(c.getClass().getSimpleName()).append("]: ");
+        try {
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            b.append("areNotificationsEnabled=").append(nm == null ? "sem gerenciador" : String.valueOf(nm.areNotificationsEnabled()));
+            if (Build.VERSION.SDK_INT >= 23) {
+                int p = c.checkSelfPermission("android.permission.POST_NOTIFICATIONS");
+                b.append("; checkSelfPermission=").append(p == 0 ? "concedida" : "negada(" + p + ")");
+            }
+            if (nm != null && Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = nm.getNotificationChannel(CANAL_TREINO);
+                b.append("; canal=").append(ch == null ? "não existe" : "importância " + ch.getImportance());
+            }
+            b.append("; targetSdk=").append(c.getApplicationInfo().targetSdkVersion);
+        } catch (Throwable e) { b.append("erro ao ler: ").append(curto(e)); }
+        b.append("; Android ").append(Build.VERSION.RELEASE).append(" (nível ").append(Build.VERSION.SDK_INT).append(")");
+        return b.toString();
     }
 
     static boolean ativa(NotificationManager nm) {
@@ -197,7 +218,7 @@ public final class ForjaTreino {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return "sem acesso ao gerenciador de notificações";
         if (st.optString("treino", "").isEmpty()) return "sem treino no estado";
-        if (!nm.areNotificationsEnabled()) return "permissão de notificação desligada";
+        ultBruto = bruto(c, "na tentativa");
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = nm.getNotificationChannel(CANAL_TREINO);
             if (ch == null) { criarCanal(c, nm); ch = nm.getNotificationChannel(CANAL_TREINO); }
@@ -223,14 +244,22 @@ public final class ForjaTreino {
         } else {
             b.setContentTitle(st.optString("tit")).setContentText(st.optString("txt")).setShowWhen(false).setUsesChronometer(false);
         }
-        nm.notify(NID_TREINO, b.build());
+        try {
+            nm.notify(NID_TREINO, b.build());
+        } catch (Throwable e) {
+            return "notify() lançou " + curto(e);
+        }
         // confere de novo um instante depois: o sistema publica de forma assíncrona
         final long g = ++geracao;
         final Context app = c.getApplicationContext();
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (g != geracao) return;
             NotificationManager m = app.getSystemService(NotificationManager.class);
-            if (!ativa(m)) { ultRes = "enviada, mas não ficou ativa na barra"; ultQuando = System.currentTimeMillis(); }
+            if (!ativa(m)) {
+                boolean on = m != null && m.areNotificationsEnabled();
+                ultRes = "publicada mas não aparece em getActiveNotifications" + (on ? "" : " (o Android diz que as notificações do app estão desligadas)");
+                ultQuando = System.currentTimeMillis();
+            }
         }, 1500);
         return "ok";
     }

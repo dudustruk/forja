@@ -80,6 +80,9 @@ public class ForjaAjustesPlugin extends Plugin {
         r.put("quando", ForjaTreino.ultQuando);
         r.put("tentativas", ForjaTreino.tentativas);
         r.put("teste", ForjaTreino.teste);
+        r.put("bruto", ForjaTreino.ultBruto);
+        // leitura pelo mesmo caminho do estado() (o que alimenta o "Testar vibração"): getContext() do plugin
+        r.put("agora", ForjaTreino.bruto(c, "agora, como o estado()"));
         call.resolve(r);
     }
 

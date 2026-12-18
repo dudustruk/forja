@@ -988,7 +988,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.18.19';
+const VERSAO='2026.12.18.20';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -1698,7 +1698,11 @@ async function painelNt(){const el=$('#ntdg-st');if(!el)return;
     L.push('Permissão de notificação: '+sim(d.notif,'concedida','NÃO concedida'));
     L.push('Canal "Treino": '+(!d.canalExiste?'NÃO existe':d.canalLigado?'existe e está ligado':'existe, mas está DESLIGADO'));
     L.push('Notificação do treino na barra agora: '+sim(d.ativa,'SIM','NÃO'));
-    L.push('Última tentativa do Java: '+(d.tentativas?d.resultado+' ('+hhmmss(d.quando)+')':'nenhuma ainda'))}
+    L.push('Última tentativa do Java: '+(d.tentativas?d.resultado+' ('+hhmmss(d.quando)+')':'nenhuma ainda'))
+    if(d.bruto)L.push('Android respondeu na tentativa: '+d.bruto);
+    if(d.agora)L.push('Android responde agora: '+d.agora);
+    const nb=x=>(/areNotificationsEnabled=(\w+)/.exec(x||'')||[])[1];
+    if(d.bruto&&d.agora&&nb(d.bruto)&&nb(d.agora)&&nb(d.bruto)!==nb(d.agora))L.push('ATENÇÃO: as duas leituras divergem (tentativa: '+nb(d.bruto)+', agora: '+nb(d.agora)+')')}
   else L.push('Java: '+(er||'sem resposta (versão antiga do aplicativo?)'));
   L.push('Última atualização enviada: '+(ntDg.hora?hhmmss(ntDg.hora)+' ('+ntDg.env+' envios)':'nenhuma ainda'));
   L.push('Envio liberado: '+sim(ntPronto,'sim','não, esperando o app abrir')+' · Treino em andamento: '+sim(S.atual,'sim','não'));
