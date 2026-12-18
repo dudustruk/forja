@@ -16,12 +16,13 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** Canais "Descanso" e "Água" (só vibram, sem som) e atalhos para as telas de permissão do Android. */
+/** Canais "Descanso", "Água" e "Backup" (só vibram, sem som) e atalhos para as telas de permissão do Android. */
 @CapacitorPlugin(name = "ForjaAjustes")
 public class ForjaAjustesPlugin extends Plugin {
 
     static final String CANAL = "descanso";
     static final String CANAL_AGUA = "agua";
+    static final String CANAL_BACKUP = "backup";
 
     static void criarCanal(Context c) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
@@ -46,6 +47,15 @@ public class ForjaAjustesPlugin extends Plugin {
         ag.setSound(null, aa);
         ag.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(ag);
+
+        // importância padrão (aparece na barra, sem som e sem pular na tela), uma vibração curta
+        NotificationChannel bk = new NotificationChannel(CANAL_BACKUP, "Backup", NotificationManager.IMPORTANCE_DEFAULT);
+        bk.setDescription("Lembrete de backup dos seus treinos");
+        bk.enableVibration(true);
+        bk.setVibrationPattern(new long[] { 0, 300 });
+        bk.setSound(null, aa);
+        bk.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(bk);
     }
 
     @PluginMethod
@@ -55,6 +65,7 @@ public class ForjaAjustesPlugin extends Plugin {
         boolean notif = nm != null && nm.areNotificationsEnabled();
         boolean canal = true;
         boolean canalAgua = true;
+        boolean canalBackup = true;
         boolean dnd = false;
         if (nm != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -62,6 +73,8 @@ public class ForjaAjustesPlugin extends Plugin {
                 canal = ch != null && ch.getImportance() != NotificationManager.IMPORTANCE_NONE;
                 NotificationChannel cg = nm.getNotificationChannel(CANAL_AGUA);
                 canalAgua = cg != null && cg.getImportance() != NotificationManager.IMPORTANCE_NONE;
+                NotificationChannel cb = nm.getNotificationChannel(CANAL_BACKUP);
+                canalBackup = cb != null && cb.getImportance() != NotificationManager.IMPORTANCE_NONE;
             }
             dnd = nm.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL;
         }
@@ -74,6 +87,7 @@ public class ForjaAjustesPlugin extends Plugin {
         r.put("notificacoes", notif);
         r.put("canal", canal);
         r.put("canalAgua", canalAgua);
+        r.put("canalBackup", canalBackup);
         r.put("exato", exato);
         r.put("naoPerturbe", dnd);
         call.resolve(r);

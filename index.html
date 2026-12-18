@@ -741,6 +741,22 @@ function srGraf(lista){                                                         
   pts[iKg].pr=true;pts[iRp].pr=true;
   return{modo,pts,semCarga:modo==='kg'?all.length-com.length:0,sessoes:all.length,rec:{y:M,reps:RM,data:pts[iRp].data,dataKg:pts[iKg].data}}}
 window.FORJA_SER={srMeta,srFeita,srSemIni,srSemFim,srSemMov,srContar,srGrupos,srPorEx,srGraf};
+
+// ===== lembrete de backup (contas puras, sem tela; em window.FORJA_BK só para testes) =====
+const BK0=3000,BK1=3089,BKTESTE=3099,BK_DIAS=7,BK_REP=3,BK_JAN=14;       // ids 3000–3089 (um por lembrete), 3099 = teste
+const bkData=v=>/^\d{4}-\d\d-\d\d$/.test(String(v||''))?String(v):null;
+const bkRef=c=>bkData(c?.ultimoBackup)||bkData(c?.backupBase);            // referência: último backup; sem backup, o dia em que o recurso foi ativado
+const bkLigado=c=>c?.lembreteBackup!==false;                               // sem o campo vale ligado
+function bkHorarios(c,agora,temTreino){                                    // lembretes às 19:00 locais: ref+7 dias e depois de 3 em 3, até 14 dias à frente
+  if(!temTreino||!bkLigado(c))return[];
+  const ref=bkRef(c);if(!ref)return[];
+  const r0=dnum(ref),hj=dnum(hoje(agora)),lim=agora.getTime()+BK_JAN*864e5,out=[];
+  for(let k=Math.max(0,Math.floor((hj-r0-BK_DIAS)/BK_REP));out.length<=BK1-BK0;k++){
+    const n=r0+BK_DIAS+BK_REP*k,[y,m,d]=dstr(n).split('-').map(Number),at=new Date(y,m-1,d,19,0,0,0);   // calendário local, nunca soma de horas
+    if(at.getTime()>lim)break;if(at.getTime()<=agora.getTime())continue;out.push({at,dias:n-r0})}
+  return out}
+const bkTexto=(c,dias)=>bkData(c?.ultimoBackup)?`Faz ${dias} ${dias===1?'dia':'dias'} do seu último backup. Leva 10 segundos.`:'Você ainda não fez backup dos seus treinos. Leva 10 segundos.';
+window.FORJA_BK={bkRef,bkLigado,bkHorarios,bkTexto,bkData};
 // ===== Proteína: atalhos de alimentos (contas puras; window.FORJA_ALIM só para testes) =====
 const AL_PROT=[0.5,300],AL_KCAL=[0,3000],AL_NOME=30;
 const AL_SUG=[['Ovo cozido',6],['Concha de feijão',6],['Pão francês',4],['Fatia de queijo',3.5],['Fatia de presunto',2],['Copo de leite',8],['Iogurte',6],['Aveia (30 g)',4],['PTS (30 g secos)',15],['Sardinha em lata',18],['Frango (100 g)',27]];
@@ -939,7 +955,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.17.13';
+const VERSAO='2026.12.17.14';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -1102,7 +1118,7 @@ function vInicio(){
   const pesoM=[...S.corpo].filter(x=>x.peso!=null).reverse();
   const rec=recordes().slice(0,5);
   const a=S.atual;
-  const dbk=diasBackup(),avisoBk=!a&&S.sessoes.length>=1&&(dbk==null||dbk>7);
+  const dbk=diasBackup(),avisoBk=!a&&S.sessoes.length>=1&&(dbk==null||dbk>=BK_DIAS);   // independe do interruptor do lembrete
   const topo=a?`<p class="ini-dt">Treino em andamento</p><div class="ini-h"><h1>Treino ${esc(a.diaNome)}</h1><span>${esc(a.titulo||'')}</span></div><p class="ini-s">${a.itens.reduce((s,i)=>s+i.series.filter(x=>x.ok).length,0)} séries feitas até agora</p><a class="btn hot go" href="#treino">${ICON.play} Continuar treino</a>`
    :prox?`<p class="ini-dt">Próximo treino</p><div class="ini-h"><h1>${esc(prox.titulo)}</h1><span>Treino ${esc(prox.nome)}</span></div><p class="ini-s">${ex.length} exercícios · ${nser} séries · cerca de ${estimativa(prox)} min</p><button class="btn hot go" data-a="iniciar" data-d="${esc(prox.id)}">${ICON.play} Começar treino</button><a class="lnk" href="#treino">Escolher outro treino</a>`
    :`<h1>Monte sua ficha</h1><p class="ini-s">Adicione exercícios para começar a treinar.</p><a class="btn hot go" href="#ficha">Abrir ficha</a>`;
@@ -1114,7 +1130,7 @@ function vInicio(){
    <div class="atl" aria-label="Atalhos"><a class="at" href="#ficha">${ICON.ficha}<span>Ficha</span></a><button class="at" data-a="goevo" data-k="historico">${ICON.hist}<span>Histórico</span></button><button class="at" data-a="gocorpo" data-r="med">${ICON.ruler}<span>Medidas</span></button><button class="at" data-a="goanil">${ICON.plate}<span>Anilhas</span></button></div>
    <div class="wkc">${sem.map((d,i)=>`<div class="${feitos.has(d)?'on':''} ${d===hoje()?'td':''}"><span>${nomes[i]}</span><i>${+d.slice(8)}</i></div>`).join('')}</div>
   </section>
-  ${avisoBk?`<div class="bk" role="note"><span class="ic">${ICON.dl}</span><p>${dbk==null?'Você ainda não fez backup dos seus treinos.':'Faz '+dbk+' dias desde o seu último backup.'}</p><button class="btn sm hot" data-a="exportar">Fazer backup agora</button></div>`:''}
+  ${avisoBk?`<div class="bk" role="note"><span class="ic">${ICON.dl}</span><p><b style="display:block;font-weight:600">Faça seu backup</b><span class="mut" style="font-weight:400">${dbk==null?'Você ainda não fez backup dos seus treinos.':'Faz '+dbk+' dias desde o último backup.'}</span></p><button class="btn sm hot" data-a="exportar">Fazer backup agora</button></div>`:''}
   ${secCarga(prox)}
   <div class="q3"><div><span>Treinos</span><b>${S.sessoes.length}</b></div><div><span>Semanas na meta</span><b>${sequencia()}</b></div><div><span>Volume em 7 dias</span><b>${fmtN(volume(7))} <small>kg</small></b></div></div>
   ${pesoM[0]?`<p class="ini-s" style="margin-top:12px">Peso corporal: <b style="color:var(--ink)">${fmtN(pesoM[0].peso)} kg</b></p>`:''}
@@ -1369,7 +1385,7 @@ async function estadoBloq(){const ln=LNo();if(!ln)return null;
   try{perm=(await ln.checkPermissions()).display||'prompt'}catch(x){}
   if(typeof e.exato==='boolean')ex=e.exato;
   else try{const r=await ln.checkExactNotificationSetting();ex=r?.exact_notification!=='denied'}catch(x){ex=true}
-  return{perm,notif:perm==='granted'&&e.notificacoes!==false,canal:e.canal!==false,canalAgua:e.canalAgua!==false,exato:ex!==false,dnd:!!e.naoPerturbe}}
+  return{perm,notif:perm==='granted'&&e.notificacoes!==false,canal:e.canal!==false,canalAgua:e.canalAgua!==false,canalBackup:e.canalBackup!==false,exato:ex!==false,dnd:!!e.naoPerturbe}}
 async function agendarFim(){const ln=LNo();if(!ln||!rest||rest.fim0||!S.atual)return;
   if(rest.fim-Date.now()<1500)return;
   try{const st=await estadoBloq();if(!st?.notif||!rest)return;
@@ -1380,8 +1396,8 @@ async function agendarFim(){const ln=LNo();if(!ln||!rest||rest.fim0||!S.atual)re
 async function cancelarFim(){notAg=false;const ln=LNo();if(!ln)return;try{await ln.cancel({notifications:[{id:NID}]})}catch(x){}}
 function aoSair(){if(emFundo)return;emFundo=true;agendarFim()}
 let diaVisto=hoje();
-function aoVoltar(){aguaSync();if(hoje()!==diaVisto){diaVisto=hoje();if(!onb&&(rota==='inicio'||rota==='evolucao'))render()}
-  if(rota==='ajustes')painelAgua();if(!emFundo)return;emFundo=false;if(rest&&Date.now()>=rest.fim-300)rest.fim0=true;cancelarFim();if(rota==='ajustes')painelBloq()}
+function aoVoltar(){aguaSync();bkSync();if(hoje()!==diaVisto){diaVisto=hoje();if(!onb&&(rota==='inicio'||rota==='evolucao'))render()}
+  if(rota==='ajustes'){painelAgua();painelBk()}if(!emFundo)return;emFundo=false;if(rest&&Date.now()>=rest.fim-300)rest.fim0=true;cancelarFim();if(rota==='ajustes')painelBloq()}
 async function pedirNotif(){if(!NATIVO||S.cfg.pediuNotif)return;const ln=LNo();if(!ln)return;
   let p='prompt';try{p=(await ln.checkPermissions()).display}catch(e){}
   if(p==='granted'){S.cfg.pediuNotif=true;salvarPerfil();return}
@@ -1395,7 +1411,7 @@ async function painelBloq(){const el=$('#bloq-st'),bt=$('#bloq-bt');if(!el)retur
   bt.innerHTML=f.length?'<button class="btn sm hot" data-a="liberar">Liberar</button>':''}
 async function liberar(){const ln=LNo(),fa=FAj();const st=await estadoBloq();if(!st)return;
   try{if(!st.notif){if(String(st.perm).startsWith('prompt')){await ln.requestPermissions();painelBloq()}else await fa.abrirNotificacoes()}
-    else if(!st.canal||!st.canalAgua)await fa.abrirNotificacoes();
+    else if(!st.canal||!st.canalAgua||!st.canalBackup)await fa.abrirNotificacoes();
     else if(!st.exato)await fa.abrirAlarmes()}catch(e){toast('Não deu para abrir as configurações')}}
 async function testeVib(){const ln=LNo();const st=await estadoBloq();
   if(!st?.notif){toast('Falta a permissão de notificação. Toque em Liberar.');return}
@@ -1405,8 +1421,8 @@ async function ligarNotif(){if(!NATIVO)return;
   try{PL('App')?.addListener('appStateChange',s=>s.isActive?aoVoltar():aoSair())}catch(e){}
   document.addEventListener('visibilitychange',()=>document.visibilityState==='hidden'?aoSair():aoVoltar());
   const ln=LNo();if(!ln)return;
-  aguaSync();
-  try{ln.addListener('localNotificationActionPerformed',a=>{const n=a?.notification,i=+n?.id;if(i>=AG0&&i<=AGTESTE||n?.extra?.agua){abrirAgua();return}if(i===NID&&S.atual)location.hash='treino'})}catch(e){}
+  aguaSync();bkSync();
+  try{ln.addListener('localNotificationActionPerformed',a=>{const n=a?.notification,i=+n?.id;if(i>=BK0&&i<=BKTESTE||n?.extra?.backup){if(location.hash==='#inicio')render();else location.hash='inicio';return}if(i>=AG0&&i<=AGTESTE||n?.extra?.agua){abrirAgua();return}if(i===NID&&S.atual)location.hash='treino'})}catch(e){}
   // app reaberto depois de ser fechado com um descanso agendado: retoma o descanso na tela
   try{const p=(await ln.getPending())?.notifications||[],n=p.find(x=>x.id===NID);
     if(n){const x=n.extra||{};await ln.cancel({notifications:[{id:NID}]});
@@ -1712,6 +1728,35 @@ async function aguaSync1(){
   if(!hs.length)return;
   await ln.schedule({notifications:hs.map((at,i)=>({id:AG0+i,title:'Hora de beber água',body:'Beba um pouco de água.',channelId:'agua',smallIcon:'ic_stat_forja',autoCancel:true,isExactNotification:false,schedule:{at,allowWhileIdle:true},extra:{agua:1}}))});
 }
+// lembrete de backup: notificações individuais até 14 dias à frente (só no aplicativo); ids 3000–3089
+let bkBusy=false,bkRe=false;
+function bkSync(){if(!NATIVO)return;if(bkBusy){bkRe=true;return}bkBusy=true;bkSync1().catch(()=>{}).then(()=>{bkBusy=false;if(bkRe){bkRe=false;bkSync()}})}
+async function bkSync1(){
+  const ln=LNo();if(!ln)return;
+  let ids=[];try{ids=((await ln.getPending())?.notifications||[]).map(n=>n.id).filter(i=>i>=BK0&&i<=BK1)}catch(e){}
+  if(ids.length)try{await ln.cancel({notifications:ids.map(id=>({id}))})}catch(e){}
+  if(!bkLigado(S.cfg))return;
+  const st=await estadoBloq();if(!st?.notif)return;            // sem permissão: não agenda, não avisa, não insiste
+  const hs=bkHorarios(S.cfg,new Date(),S.sessoes.length>=1).slice(0,BK1-BK0+1);
+  if(!hs.length)return;
+  await ln.schedule({notifications:hs.map((h,i)=>({id:BK0+i,title:'Hora do backup',body:bkTexto(S.cfg,h.dias),channelId:'backup',smallIcon:'ic_stat_forja',autoCancel:true,isExactNotification:false,schedule:{at:h.at,allowWhileIdle:true},extra:{backup:1}}))});
+}
+async function bkPedePerm(){   // só quando o dono liga o interruptor, uma única vez
+  if(!NATIVO||S.cfg.pediuBackup)return;const ln=LNo();if(!ln)return;
+  S.cfg.pediuBackup=true;salvarPerfil();
+  try{const p=(await ln.checkPermissions()).display;if(String(p).startsWith('prompt'))await ln.requestPermissions()}catch(e){}
+  bkSync();
+}
+async function bkTeste(){const ln=LNo();const st=await estadoBloq();
+  if(!st?.notif){toast('Falta a permissão de notificação. Toque em Liberar.');return}
+  try{await ln.schedule({notifications:[{id:BKTESTE,title:'Hora do backup',body:bkTexto(S.cfg,BK_DIAS),channelId:'backup',smallIcon:'ic_stat_forja',autoCancel:true,isExactNotification:false,schedule:{at:new Date(Date.now()+10000),allowWhileIdle:true},extra:{backup:1}}]});toast('Bloqueie a tela agora: o lembrete chega em uns 10 segundos','',6000)}catch(e){toast('Não deu para agendar o teste')}}
+async function painelBk(){const el=$('#bk-st'),bt=$('#bk-bt');if(!el)return;const st=await estadoBloq();if(!$('#bk-st'))return;
+  if(!st){el.textContent='Não foi possível verificar';bt.innerHTML='';return}
+  const f=[];if(!st.notif)f.push('permissão de notificação');else if(!st.canalBackup)f.push('o canal Backup está desligado');
+  el.textContent=f.length?'Falta: '+f.join(' e '):'Tudo certo'+(st.dnd?' · Não perturbe ligado agora':'');
+  bt.innerHTML=f.length?'<button class="btn sm hot" data-a="liberar">Liberar</button>':''}
+function bkBase(){if(!bkData(S.cfg.ultimoBackup)&&!bkData(S.cfg.backupBase)){S.cfg.backupBase=hoje();lsSet('cfg',S.cfg)}}   // só grava o cfg (não mexe na ficha); dia em que o recurso foi ativado (uma vez)
+
 async function aguaTeste(){const ln=LNo();const st=await estadoBloq();
   if(!st?.notif){toast('Falta a permissão de notificação. Toque em Liberar.');return}
   try{await ln.schedule({notifications:[{id:AGTESTE,title:'Hora de beber água',body:'Beba um pouco de água.',channelId:'agua',smallIcon:'ic_stat_forja',autoCancel:true,isExactNotification:false,schedule:{at:new Date(Date.now()+10000),allowWhileIdle:true},extra:{agua:1}}]});toast('Bloqueie a tela agora: o aviso chega em uns 10 segundos','',6000)}catch(e){toast('Não deu para agendar o teste')}}
@@ -2379,13 +2424,15 @@ function vAjustes(){
     <p class="mut" style="font-size:14px;margin:0 0 8px">${S.sessoes.length} treinos · ${S.medidas.length} medidas · ${S.custom.filter(c=>!c.arquivado).length} exercícios seus</p>
     <p style="font-size:14px;font-weight:600;margin:0 0 12px">${txtBackup()}</p>
     <div class="row"><button class="btn alt" data-a="exportar">${ICON.dl} Fazer backup</button><label class="btn ghost" for="imp" style="cursor:pointer">${ICON.ul} Restaurar backup</label><input type="file" id="imp" ${NATIVO?'':'accept="application/json,.json"'} hidden></div>
+    <label class="sw" style="margin-top:12px"><span><b>Lembrete de backup</b><small>Avisa no celular a cada 7 dias se você não fez backup. O lembrete dentro do app continua aparecendo.</small></span><input type="checkbox" id="bk-av" ${bkLigado(S.cfg)?'checked':''}></label>
+    ${NATIVO?`<div class="sw"><span><b>Notificação de backup</b><small id="bk-st">Verificando…</small></span><span id="bk-bt"></span></div><button class="btn sm ghost" data-a="bkteste" style="margin:4px 0 0">Testar lembrete</button>`:''}
     <div id="inst" style="margin-top:16px"></div>
    </section>
   </div>
   <section class="card panel sec"><h3 style="margin-bottom:8px">Aumento de carga por aparelho</h3><p class="mut" style="font-size:14px;margin:0 0 8px">Quanto a carga sobe quando você bate o topo das repetições em todas as séries. É também o passo do botão − e + no treino.</p>
    <div class="incg">${[...new Set([...Object.keys(INC_PADRAO),...EX.map(e=>e.e).filter(Boolean)])].map(e=>`<label class="sw"><span><b>${esc(e)}</b></span><span class="row" style="gap:8px;flex-wrap:nowrap"><input class="inc" data-inc="${esc(e)}" inputmode="decimal" value="${esc(fmtN(incE(e)))}" aria-label="Aumento de carga para ${esc(e)}, em kg"> kg</span></label>`).join('')}</div>
    <button class="btn sm ghost" style="margin-top:8px" data-a="incpadrao">Voltar aos valores padrão</button></section>`;
-  painelBloq();painelAgua();ligarAnilhas();['rm-kg','rm-r'].forEach(id=>$('#'+id).addEventListener('input',desenha1RM));desenha1RM();
+  painelBloq();painelAgua();painelBk();ligarAnilhas();['rm-kg','rm-r'].forEach(id=>$('#'+id).addEventListener('input',desenha1RM));desenha1RM();
   document.querySelectorAll('[data-cfg]').forEach(c=>c.addEventListener('change',()=>{S.cfg[c.dataset.cfg]=c.checked;salvarPerfil();tela(!!S.atual)}));
   $('#cfg-barra').addEventListener('change',e=>{S.cfg.barra=+e.target.value;salvarPerfil()});
   $('#cfg-nome').addEventListener('change',e=>{S.cfg.nome=e.target.value.trim().slice(0,40);salvarPerfil()});
@@ -2402,6 +2449,7 @@ function vAjustes(){
     if(n>=0.5&&n<=8){S.cfg.metaAgua=Math.round(n*1000);salvarPerfil();e.target.value=tx(+(S.cfg.metaAgua/1000).toFixed(2));aguaDepois()}else{toast('A meta de água deve ficar entre 0,5 e 8 L');e.target.value=tx(+(agMeta(S.cfg)/1000).toFixed(2))}});
   $('#ag-gar').addEventListener('change',e=>{const s=e.target.value.trim(),n=/^\d+$/.test(s)?+s:null;
     if(n>=100&&n<=2000){S.cfg.garrafa=n;salvarPerfil();e.target.value=n}else{toast('A garrafa deve ficar entre 100 e 2000 ml');e.target.value=agGar(S.cfg)}});
+  $('#bk-av').addEventListener('change',e=>{S.cfg.lembreteBackup=e.target.checked;salvarPerfil();if(e.target.checked)bkPedePerm();bkSync();painelBk()});
   $('#ag-av').addEventListener('change',e=>{S.cfg.aguaAviso=e.target.checked;salvarPerfil();if(e.target.checked)aguaPedePerm();aguaSync();painelAgua()});
   const hora=(id,chave,outro)=>$('#'+id).addEventListener('change',e=>{
     const v=e.target.value,m=agHm(v),ini=chave==='aguaIni'?m:agHm(S.cfg.aguaIni),fim=chave==='aguaFim'?m:agHm(S.cfg.aguaFim);
@@ -2430,7 +2478,7 @@ async function instalar(){
 }
 function diasBackup(){const u=S.cfg.ultimoBackup;if(!u)return null;const n=Math.round((parseD(hoje())-parseD(u))/864e5);return isFinite(n)?Math.max(0,n):null}
 function txtBackup(){const n=diasBackup();return n==null?'Você ainda não fez backup':'Último backup: '+(n===0?'hoje':n===1?'há 1 dia':'há '+n+' dias')}
-function backupFeito(){S.cfg.ultimoBackup=hoje();salvarPerfil();if(rota==='inicio'||rota==='ajustes')render()}
+function backupFeito(){S.cfg.ultimoBackup=hoje();salvarPerfil();bkSync();if(rota==='inicio'||rota==='ajustes')render()}
 function dadosBackup(){const sem=x=>x.map(({pend,...r})=>r);return JSON.stringify({app:'forja',versao:2,data:hoje(),ficha:S.ficha?(({pend,...r})=>r)(S.ficha):null,meta:S.meta,custom:S.custom,cfg:S.cfg,atual:S.atual||null,sessoes:sem(S.sessoes),medidas:sem(S.medidas),corpo:S.corpo,agua:S.agua,cardio:S.cardio,alimentos:S.alimentos,alimentosLog:S.alimentosLog})}
 // backup dentro do aplicativo: salva em Documents e abre o menu de compartilhar do Android
 async function exportarNativo(txt,fn){
@@ -2454,9 +2502,9 @@ function importar(ev){
   f.text().then(t=>{let d;try{d=JSON.parse(t)}catch(e){toast('Arquivo inválido');return}
     if(d?.app!=='forja'){toast('Esse arquivo não é um backup do Forja');return}
     confirma(`Restaurar backup de ${d.data?fmtD(d.data):'data desconhecida'}? A ficha será substituída e os treinos e medidas do backup serão somados aos atuais.${d.atual?' Um treino em andamento só volta se você não tiver outro em andamento agora.':''}`,()=>{
-      const ub=[S.cfg.ultimoBackup,d.cfg?.ultimoBackup].filter(Boolean).sort().pop();
+      const ub=[S.cfg.ultimoBackup,d.cfg?.ultimoBackup].filter(Boolean).sort().pop(),bb=S.cfg.backupBase;
       if(d.ficha)S.ficha=d.ficha;if(d.meta)S.meta=d.meta;if(Array.isArray(d.custom))S.custom=d.custom;if(d.cfg)S.cfg={...S.cfg,...d.cfg};
-      if(ub)S.cfg.ultimoBackup=ub;
+      if(ub)S.cfg.ultimoBackup=ub;if(bb)S.cfg.backupBase=bb;   // backup antigo nunca zera nem troca a referência do lembrete
       let rec=false;
       if(!S.atual&&d.atual&&typeof d.atual==='object'&&Array.isArray(d.atual.itens)&&d.atual.itens.length){S.atual={...d.atual,inicio:+d.atual.inicio||Date.now(),aberto:Number.isInteger(d.atual.aberto)?d.atual.aberto:0};salvarAtual();rec=true}
       registrar();window.forjaTema?.(temaAtual());salvarPerfil();
@@ -2474,7 +2522,7 @@ function importar(ev){
        if(novos.length){S.cardio=[...S.cardio,...novos];persistLocal()}}
       {const a=alMescla(S.alimentos,alLimpa(d.alimentos)),l=alMescla(S.alimentosLog,alLogLimpa(d.alimentosLog));
        if(a.length!==S.alimentos.length||l.length!==S.alimentosLog.length){S.alimentos=a;S.alimentosLog=l;persistLocal()}}
-      rodarMigDesenv();
+      rodarMigDesenv();bkBase();bkSync();
       toast(rec?'Backup restaurado, com o treino em andamento':'Backup restaurado');render();if(onbRestaurou)onbRestaurou()},'Restaurar')});
   ev.target.value='';
 }
@@ -2491,6 +2539,7 @@ document.addEventListener('click',ev=>{
   const A={
    serprev:()=>{serOff--;serRender()},sernext:()=>{if(serOff<0){serOff++;serRender()}},serhoje:()=>{serOff=0;serRender()},sermeta:abrirSerMeta,sersalvar:serSalvar,
    exgraf:()=>abrirGrafEx(b.dataset.ex),exmais:()=>{exTodos=true;exListaAtual()},gxtodas:()=>{if(gxEst){gxEst.todas=!gxEst.todas;gxRender()}},
+   bkteste:bkTeste,
    fechar,ver:()=>verEx(b.dataset.ex),verctx:()=>verEx(b.dataset.ex,1),
    fr:()=>{const m=$('#dlgc .media');m.classList.remove('play','f0','f1');m.classList.add(b.dataset.f);b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
    modelo:()=>{criarFicha(i);location.hash='ficha';render();toast('Ficha criada')},
@@ -2585,7 +2634,7 @@ document.addEventListener('click',ev=>{
 // ===== início =====
 async function start(){
   try{if(Array.isArray(window.FORJA_EX))BASE=window.FORJA_EX;else{const r=await fetch('exercicios.json');BASE=await r.json()}}catch(e){$('#view').innerHTML='<p>Não foi possível carregar os exercícios. Recarregue a página.</p>';return}
-  registrar();S.cfg.incrementos={...INC_PADRAO,...(S.cfg.incrementos||{})};window.forjaTema?.(temaAtual());migrarPesos();rodarMigDesenv();verificarOnb();render();conectar();ligarNotif();
+  registrar();S.cfg.incrementos={...INC_PADRAO,...(S.cfg.incrementos||{})};window.forjaTema?.(temaAtual());migrarPesos();rodarMigDesenv();bkBase();verificarOnb();render();conectar();ligarNotif();
 }
 start();
 }
