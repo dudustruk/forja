@@ -10,6 +10,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.service.notification.StatusBarNotification;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -34,7 +37,32 @@ public final class ForjaTreino {
         A_MAIS = "app.forja.treino.MAIS30", A_PULAR = "app.forja.treino.PULAR";
     private static final String PREF = "forja_treino", K = "st";
 
+    // diagnóstico (só em memória): resultado da última tentativa de publicar a notificação 4210
+    static volatile String ultRes = "nenhuma tentativa ainda";
+    static volatile long ultQuando = 0, tentativas = 0, geracao = 0;
+    static volatile boolean teste = false;
+
     private ForjaTreino() {}
+
+    static String curto(Throwable e) {
+        String m = e.getMessage();
+        String t = e.getClass().getSimpleName() + (m == null ? "" : ": " + m);
+        return t.length() > 120 ? t.substring(0, 120) : t;
+    }
+
+    static void registrar(String r) {
+        ultRes = r;
+        ultQuando = System.currentTimeMillis();
+        tentativas++;
+    }
+
+    static boolean ativa(NotificationManager nm) {
+        if (nm == null || Build.VERSION.SDK_INT < 23) return false;
+        try {
+            for (StatusBarNotification n : nm.getActiveNotifications()) if (n.getId() == NID_TREINO) return true;
+        } catch (Throwable e) { /* sem acesso: conta como não ativa */ }
+        return false;
+    }
 
     static void criarCanal(Context c, NotificationManager nm) {
         if (Build.VERSION.SDK_INT < 26 || nm == null) return;
@@ -62,6 +90,7 @@ public final class ForjaTreino {
 
     /** Estado vindo do JavaScript (app vivo). Se o JS ainda não viu uma mudança feita pela notificação (seq menor), o descanso nativo é mantido. */
     static synchronized JSONObject atualizar(Context c, JSONObject p) {
+        teste = false;
         JSONObject st = ler(c);
         long seqN = st.optLong("seq", 0), seqJ = p.optLong("seq", 0);
         boolean mesmoTreino = p.optString("treino", "").equals(st.optString("treino", ""));
@@ -93,12 +122,14 @@ public final class ForjaTreino {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         boolean novoDesc = "descanso".equals(n.optString("modo")) && n.optLong("fim", 0) != st.optLong("fim", 0);
         if (nm != null && (voltou || novoDesc)) { nm.cancel(NID_FIM); nm.cancel(NID_REP); } // como hoje: voltar à tela ou começar outro descanso tira os avisos já entregues
-        agendar(c, n);
-        mostrar(c, n);
+        try { mostrar(c, n); } catch (Throwable e) { registrar("erro ao mostrar: " + curto(e)); }
+        try { agendar(c, n); } catch (Throwable e) { if ("ok".equals(ultRes)) ultRes = "ok, mas o alarme falhou: " + curto(e); }
         return n;
     }
 
     static synchronized void limpar(Context c) {
+        teste = false;
+        geracao++;
         cancelarAlarme(c, A_FIM, RC_FIM);
         cancelarAlarme(c, A_REP, RC_REP);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
@@ -150,9 +181,29 @@ public final class ForjaTreino {
         return b.build();
     }
 
-    static void mostrar(Context c, JSONObject st) {
+    /** Publica a notificação fixa e guarda o resultado (ok ou o motivo) para o diagnóstico. */
+    static String mostrar(Context c, JSONObject st) {
+        String r;
+        try {
+            r = publicar(c, st);
+        } catch (Throwable e) {
+            r = "erro ao publicar: " + curto(e);
+        }
+        registrar(r);
+        return r;
+    }
+
+    private static String publicar(Context c, JSONObject st) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm == null || st.optString("treino", "").isEmpty()) return;
+        if (nm == null) return "sem acesso ao gerenciador de notificações";
+        if (st.optString("treino", "").isEmpty()) return "sem treino no estado";
+        if (!nm.areNotificationsEnabled()) return "permissão de notificação desligada";
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = nm.getNotificationChannel(CANAL_TREINO);
+            if (ch == null) { criarCanal(c, nm); ch = nm.getNotificationChannel(CANAL_TREINO); }
+            if (ch == null) return "canal Treino não existe";
+            if (ch.getImportance() == NotificationManager.IMPORTANCE_NONE) return "canal Treino desligado";
+        }
         long fim = st.optLong("fim", 0);
         String modo = st.optString("modo", "serie");
         if ("descanso".equals(modo) && fim <= System.currentTimeMillis()) modo = "hora";
@@ -172,7 +223,37 @@ public final class ForjaTreino {
         } else {
             b.setContentTitle(st.optString("tit")).setContentText(st.optString("txt")).setShowWhen(false).setUsesChronometer(false);
         }
-        try { nm.notify(NID_TREINO, b.build()); } catch (SecurityException e) { /* sem permissão de notificação: não mostra */ }
+        nm.notify(NID_TREINO, b.build());
+        // confere de novo um instante depois: o sistema publica de forma assíncrona
+        final long g = ++geracao;
+        final Context app = c.getApplicationContext();
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (g != geracao) return;
+            NotificationManager m = app.getSystemService(NotificationManager.class);
+            if (!ativa(m)) { ultRes = "enviada, mas não ficou ativa na barra"; ultQuando = System.currentTimeMillis(); }
+        }, 1500);
+        return "ok";
+    }
+
+    /** Teste do diagnóstico: publica a 4210 com texto de exemplo, sem depender de treino nem do JavaScript. */
+    static String testar(Context c) {
+        JSONObject st = new JSONObject();
+        try {
+            st.put("treino", "teste").put("modo", "serie").put("tit", "Teste do Forja")
+                .put("txt", "Teste · Série 1 de 3 · 40 kg × 10");
+        } catch (JSONException e) { return "erro: " + curto(e); }
+        teste = true;
+        return mostrar(c, st);
+    }
+
+    /** Tira a notificação de teste; se houver treino de verdade, mostra a dele de volta. */
+    static void removerTeste(Context c) {
+        teste = false;
+        geracao++;
+        JSONObject st = ler(c);
+        if (!st.optString("treino", "").isEmpty()) { mostrar(c, st); return; }
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm != null) nm.cancel(NID_TREINO);
     }
 
     private static void aviso(Context c, int id, String titulo, String texto, String canal) {

@@ -988,7 +988,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.18.18';
+const VERSAO='2026.12.18.19';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -1595,7 +1595,7 @@ async function cancelarFim(){notAg=false;ntPush();const ln=LNo();if(!ln)return;t
 function aoSair(){if(emFundo)return;emFundo=true;agendarFim();ntPush(true)}
 let diaVisto=hoje();
 function aoVoltar(){aguaSync();bkSync();if(hoje()!==diaVisto){diaVisto=hoje();if(!onb&&(rota==='inicio'||rota==='evolucao'))render()}
-  if(rota==='ajustes'){painelAgua();painelBk()}if(!emFundo)return;emFundo=false;if(rest&&Date.now()>=rest.fim-300)rest.fim0=true;if(!rest||Date.now()>=rest.fim-300)cancelarRep();cancelarFim();ntPush();ntLer();if(rota==='ajustes')painelBloq()}
+  if(rota==='ajustes'){painelAgua();painelBk();painelNt()}if(!emFundo)return;emFundo=false;if(rest&&Date.now()>=rest.fim-300)rest.fim0=true;if(!rest||Date.now()>=rest.fim-300)cancelarRep();cancelarFim();ntPush();ntLer();if(rota==='ajustes')painelBloq()}
 async function pedirNotif(){if(!NATIVO||S.cfg.pediuNotif)return;const ln=LNo();if(!ln)return;
   let p='prompt';try{p=(await ln.checkPermissions()).display}catch(e){}
   if(p==='granted'){S.cfg.pediuNotif=true;salvarPerfil();return}
@@ -1615,7 +1615,7 @@ async function testeVib(){const ln=LNo();const st=await estadoBloq();
   if(!st?.notif){toast('Falta a permissão de notificação. Toque em Liberar.');return}
   try{await ln.schedule({notifications:[{id:NTST,title:'Teste do Forja',body:'Se vibrou com a tela bloqueada, está tudo certo.',channelId:vibCanalDe(S.cfg),smallIcon:'ic_stat_forja',autoCancel:true,
     isExactNotification:st.exato,schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}}]});toast('Bloqueie a tela agora: vibra em 5 segundos','',6000)}catch(e){toast('Não deu para agendar o teste')}}
-async function ligarNotif(){if(!NATIVO)return;
+async function ligarNotif(){if(!NATIVO)return;ntLibera();
   try{PL('App')?.addListener('appStateChange',s=>s.isActive?aoVoltar():aoSair())}catch(e){}
   document.addEventListener('visibilitychange',()=>document.visibilityState==='hidden'?aoSair():aoVoltar());
   const ln=LNo();if(!ln)return;
@@ -1623,7 +1623,7 @@ async function ligarNotif(){if(!NATIVO)return;
   try{ln.addListener('localNotificationActionPerformed',a=>{const n=a?.notification,i=+n?.id;if(i>=BK0&&i<=BKTESTE||n?.extra?.backup){if(location.hash==='#inicio')render();else location.hash='inicio';return}if(i>=AG0&&i<=AGTESTE||n?.extra?.agua){abrirAgua();return}if(i===NREP){cancelarRep();if(S.atual)location.hash='treino';return}if(i===NID&&S.atual)location.hash='treino'})}catch(e){}
   // app reaberto depois de ser fechado com um descanso agendado: retoma o descanso na tela
   try{await ln.cancel({notifications:[{id:NREP}]})}catch(e){}
-  try{const p=(await ln.getPending())?.notifications||[],n=p.find(x=>x.id===NID);
+  try{const p=(await comPrazo(ln.getPending(),2000))?.notifications||[],n=p.find(x=>x.id===NID);
     if(n){const x=n.extra||{};await ln.cancel({notifications:[{id:NID}]});
       if(S.atual&&x.treino===S.atual.id&&x.fim>Date.now()+1000)descanso(+x.tot||60,x.info||'',+x.fim)}}catch(e){}
   await ntInicio()}
@@ -1633,6 +1633,9 @@ async function ligarNotif(){if(!NATIVO)return;
 const NTID=4210;
 const NT=()=>NATIVO&&S.cfg.notifTreino!==false?FAj():null;
 let ntSeq=0,ntRep=false,ntRepFim=0,ntHora=false,ntUlt='',ntT=0,ntPronto=false;
+// diagnóstico (só em memória): o que o JavaScript tentou e o que deu
+const ntDg={env:0,hora:0,erro:'',motivo:''};
+const comPrazo=(p,ms)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(new Error('sem resposta em '+ms+' ms')),ms))]);
 function ntProx(){const a=S.atual;if(!a)return null;
   const ord=[a.aberto,...a.itens.keys()].filter(i=>Number.isInteger(i)&&i>=0&&i<a.itens.length);
   for(const i of ord){const it=a.itens[i],k=it.series.findIndex(s=>!s.ok);if(k>=0&&EXM[it.ex])return{it,k}}return null}
@@ -1656,10 +1659,13 @@ function ntDados(){
 // fora da tela o JS só manda o estado ao sair (força); depois disso quem decide é o nativo (alarme do fim, botões)
 let ntF=false;
 function ntPush(f){if(!NATIVO)return;if(f)ntF=true;if(emFundo&&!ntF)return;clearTimeout(ntT);ntT=setTimeout(()=>{ntF=false;ntEnvia()},0)}
-async function ntEnvia(){const fa=NT();if(!fa||!ntPronto)return;
-  if(!S.atual){if(ntUlt!=='limpo'){ntUlt='limpo';ntRep=false;try{await fa.treinoLimpar()}catch(e){}}return}
+async function ntEnvia(){const fa=NT();
+  if(!fa){ntDg.motivo=!NATIVO?'fora do aplicativo':S.cfg.notifTreino===false?'recurso desligado':'plugin nativo não encontrado';return}
+  if(!ntPronto){ntDg.motivo='esperando o app terminar de abrir';return}
+  if(!S.atual){ntDg.motivo='sem treino em andamento';if(ntUlt!=='limpo'){ntUlt='limpo';ntRep=false;try{await fa.treinoLimpar()}catch(e){ntDg.erro='limpar: '+String(e?.message||e).slice(0,120)}}return}
   const d=ntDados(),j=JSON.stringify(d);if(j===ntUlt)return;ntUlt=j;
-  try{await fa.treinoAtualizar(d)}catch(e){}}
+  ntDg.motivo='';ntDg.env=(ntDg.env||0)+1;ntDg.hora=Date.now();
+  try{await fa.treinoAtualizar(d);ntDg.erro=''}catch(e){ntUlt='';ntDg.erro=String(e?.message||e).slice(0,120)}}
 // mudança feita pelos botões da notificação: aplica o mesmo resultado dos botões de dentro do app
 function ntAplica(st){
   if(!st||!S.atual||st.treino!==S.atual.id)return;const sq=+st.seq||0;if(sq<=ntSeq)return;ntSeq=sq;
@@ -1674,12 +1680,37 @@ async function ntTroca(){const fa=FAj(),ln=LNo();ntUlt='';ntRep=false;
   else{if(fa)try{await fa.treinoLimpar()}catch(e){}if(rest){sincRep();if(emFundo)agendarFim()}}}
 async function ntInicio(){const fa=FAj();if(!fa){ntPronto=true;return}
   try{fa.addListener('treinoMudou',st=>ntAplica(st))}catch(e){}
-  if(NT()){try{const st=await fa.treinoEstado();
+  if(NT()){try{const st=await comPrazo(fa.treinoEstado(),2000);
       if(S.atual&&st&&st.treino===S.atual.id){ntSeq=+st.seq||0;const f=+st.fim||0;
         if(st.modo==='descanso'&&f>Date.now()+1000&&!rest){descanso(+st.tot||60,st.info||'',f)}
-        if(st.modo==='hora')ntHora=true;if(st.rep){ntRep=true;ntRepFim=+st.repFim||0}}}catch(e){}}
-  else{try{await fa.treinoLimpar()}catch(e){}}
+        if(st.modo==='hora')ntHora=true;if(st.rep){ntRep=true;ntRepFim=+st.repFim||0}}}catch(e){ntDg.erro='ler estado: '+String(e?.message||e).slice(0,100)}}
+  else{try{await comPrazo(fa.treinoLimpar(),2000)}catch(e){}}
   ntPronto=true;ntPush()}
+// o envio não pode ficar preso à fila de ligarNotif: depois de 3 s libera mesmo que algo tenha travado
+function ntLibera(){if(!NATIVO)return;setTimeout(()=>{if(!ntPronto){ntPronto=true;ntDg.erro=ntDg.erro||'início demorou: envio liberado depois de 3 s';ntPush()}},3000)}
+async function painelNt(){const el=$('#ntdg-st');if(!el)return;
+  const fa=FAj(),L=[],sim=(v,a,b)=>v?a:b;
+  L.push('Recurso: '+sim(S.cfg.notifTreino!==false,'ligado','desligado'));
+  L.push('Plugin nativo: '+sim(fa,'encontrado','não encontrado'));
+  let d=null,er='';if(fa){try{d=await comPrazo(fa.treinoDiag(),2500)}catch(e){er=String(e?.message||e).slice(0,100)}}
+  if(!$('#ntdg-st'))return;
+  if(d){L.push('Android: '+d.android+' (nível '+d.sdk+')');
+    L.push('Permissão de notificação: '+sim(d.notif,'concedida','NÃO concedida'));
+    L.push('Canal "Treino": '+(!d.canalExiste?'NÃO existe':d.canalLigado?'existe e está ligado':'existe, mas está DESLIGADO'));
+    L.push('Notificação do treino na barra agora: '+sim(d.ativa,'SIM','NÃO'));
+    L.push('Última tentativa do Java: '+(d.tentativas?d.resultado+' ('+hhmmss(d.quando)+')':'nenhuma ainda'))}
+  else L.push('Java: '+(er||'sem resposta (versão antiga do aplicativo?)'));
+  L.push('Última atualização enviada: '+(ntDg.hora?hhmmss(ntDg.hora)+' ('+ntDg.env+' envios)':'nenhuma ainda'));
+  L.push('Envio liberado: '+sim(ntPronto,'sim','não, esperando o app abrir')+' · Treino em andamento: '+sim(S.atual,'sim','não'));
+  if(ntDg.motivo)L.push('Último motivo de não enviar: '+ntDg.motivo);
+  if(ntDg.erro)L.push('Erro do JavaScript: '+ntDg.erro);
+  el.innerHTML=L.map(x=>`<span style="display:block">${esc(x)}</span>`).join('');
+  const bt=$('#ntdg-bt');if(bt)bt.textContent=d?.teste?'Remover teste':'Testar agora'}
+const hhmmss=t=>{const x=new Date(t),z=n=>String(n).padStart(2,'0');return z(x.getHours())+':'+z(x.getMinutes())+':'+z(x.getSeconds())}
+async function ntTeste(){const fa=FAj();if(!fa){toast('Plugin nativo não encontrado');return}
+  try{const d=await comPrazo(fa.treinoDiag(),2500);
+    if(d.teste){await fa.treinoTesteRemover();setTimeout(painelNt,400);return}
+    await fa.treinoTeste();setTimeout(painelNt,1000);setTimeout(painelNt,2200)}catch(e){toast('Falhou: '+String(e?.message||e).slice(0,80))}}
 function bip(n=2){try{if(!actx)return;[0,.25].slice(0,n).forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.22,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.4);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.4)})}catch(e){}}
 function prsLinhas(prs){ // uma linha discreta por exercício que bateu PR na sessão
   const m=new Map();prs.forEach(p=>{const kg=num(p.s.kg)||0;if(!m.has(p.ex)||kg>m.get(p.ex).kg)m.set(p.ex,{kg,reps:p.s.reps})});
@@ -2671,6 +2702,7 @@ function vAjustes(){
     ${[['som','Som ao fim do descanso','Um bipe quando faltam 10 segundos e dois no fim.'],['vib','Vibrar ao fim do descanso','Funciona em celulares Android.'],['tela','Manter a tela ligada',''],['descansoAuto','Descanso automático','O descanso começa sozinho quando você toca em Feito.']].map(([k,l,s])=>`<label class="sw"><span><b>${l}</b>${s?`<small>${s}</small>`:''}</span><input type="checkbox" id="cfg-${k}" data-cfg="${k}" ${(k==='descansoAuto'?descAuto():S.cfg[k])?'checked':''}></label>`).join('')}
     ${NATIVO?`<div class="sw"><span><b>Vibração com a tela bloqueada</b><small id="bloq-st">Verificando…</small></span><span id="bloq-bt"></span></div><div class="sw" style="display:block"><span><b>Vibração do descanso</b><small>Normal (1,6 s) · Forte (2,1 s) · Bem forte (3,1 s)</small></span><div class="seg" id="vib-seg" role="group" aria-label="Vibração do descanso" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))">${[['normal','Normal'],['forte','Forte'],['mforte','Bem forte']].map(([k,l])=>`<button data-a="vibint" data-k="${k}" aria-pressed="${vibKey(S.cfg)===k}">${l}</button>`).join('')}</div></div>
     <label class="sw"><span><b>Notificação do treino</b><small>Mostra o treino e o descanso na tela bloqueada, com botões.</small></span><input type="checkbox" id="cfg-notifTreino" data-cfg="notifTreino" ${S.cfg.notifTreino!==false?'checked':''}></label>
+    ${NATIVO?`<div class="sw" style="display:block"><span><b>Diagnóstico da notificação do treino</b><small id="ntdg-st">Verificando…</small></span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm ghost" data-a="ntdg">Atualizar</button><button class="btn sm ghost" data-a="ntteste" id="ntdg-bt">Testar agora</button></div></div>`:''}
     <label class="sw"><span><b>Repetir aviso se eu não responder</b><small>Um segundo aviso 20 segundos depois do fim do descanso.</small></span><input type="checkbox" id="cfg-vibRepetir" data-cfg="vibRepetir" ${S.cfg.vibRepetir?'checked':''}></label>
     <button class="btn sm ghost" data-a="testevib" style="margin:4px 0 8px">Testar vibração</button>
     <p class="mut" style="font-size:12px;margin:0 0 8px">Sem vibrar? Confira em Configurações do Android &gt; Apps &gt; Forja &gt; Notificações.</p>`:''}
@@ -2689,7 +2721,7 @@ function vAjustes(){
   <section class="card panel sec"><h3 style="margin-bottom:8px">Aumento de carga por aparelho</h3><p class="mut" style="font-size:14px;margin:0 0 8px">Quanto a carga sobe quando você bate o topo das repetições em todas as séries. É também o passo do botão − e + no treino.</p>
    <div class="incg">${[...new Set([...Object.keys(INC_PADRAO),...EX.map(e=>e.e).filter(Boolean)])].map(e=>`<label class="sw"><span><b>${esc(e)}</b></span><span class="row" style="gap:8px;flex-wrap:nowrap"><input class="inc" data-inc="${esc(e)}" inputmode="decimal" value="${esc(fmtN(incE(e)))}" aria-label="Aumento de carga para ${esc(e)}, em kg"> kg</span></label>`).join('')}</div>
    <button class="btn sm ghost" style="margin-top:8px" data-a="incpadrao">Voltar aos valores padrão</button></section>`;
-  painelBloq();painelAgua();painelBk();ligarAnilhas();['rm-kg','rm-r'].forEach(id=>$('#'+id).addEventListener('input',desenha1RM));desenha1RM();
+  painelBloq();painelAgua();painelBk();painelNt();ligarAnilhas();['rm-kg','rm-r'].forEach(id=>$('#'+id).addEventListener('input',desenha1RM));desenha1RM();
   document.querySelectorAll('[data-cfg]').forEach(c=>c.addEventListener('change',()=>{S.cfg[c.dataset.cfg]=c.checked;salvarPerfil();tela(!!S.atual);if(c.dataset.cfg==='vibRepetir')sincRep();if(c.dataset.cfg==='notifTreino')ntTroca()}));
   $('#cfg-barra').addEventListener('change',e=>{S.cfg.barra=+e.target.value;salvarPerfil()});
   $('#cfg-nome').addEventListener('change',e=>{S.cfg.nome=e.target.value.trim().slice(0,40);salvarPerfil()});
@@ -2864,7 +2896,7 @@ document.addEventListener('click',ev=>{
    rpula:fimDescanso,
    compnao:()=>{compFechado=true;completo()},
    liberar:liberar,
-   testevib:testeVib,
+   testevib:testeVib,ntdg:painelNt,ntteste:ntTeste,
    vibint:()=>{S.cfg.vibDescanso=b.dataset.k;salvarPerfil();b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(notAg)agendarFim();sincRep();ntUlt='';ntPush();if(rota==='ajustes')painelBloq()},
    concluir:()=>confirma('Concluir o treino e salvar as séries marcadas?',concluir,'Concluir'),
    descartar:()=>confirma('Descartar este treino? As séries marcadas não serão salvas.',()=>{S.atual=null;salvarAtual();fimDescanso();render()},'Descartar'),

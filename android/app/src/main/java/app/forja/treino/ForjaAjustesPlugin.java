@@ -51,9 +51,55 @@ public class ForjaAjustesPlugin extends Plugin {
         try {
             org.json.JSONObject r = ForjaTreino.atualizar(getContext(), new org.json.JSONObject(call.getData().toString()));
             call.resolve(new JSObject(r.toString()));
-        } catch (Exception e) {
-            call.reject("Erro na notificação do treino", "ERRO");
+        } catch (Throwable e) {
+            String m = ForjaTreino.curto(e);
+            ForjaTreino.registrar("erro no plugin: " + m);
+            call.reject(m, "ERRO");
         }
+    }
+
+    /** Situação da notificação fixa do treino, para o diagnóstico em Ajustes. */
+    @PluginMethod
+    public void treinoDiag(PluginCall call) {
+        Context c = getContext();
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        JSObject r = new JSObject();
+        r.put("android", Build.VERSION.RELEASE);
+        r.put("sdk", Build.VERSION.SDK_INT);
+        r.put("notif", nm != null && nm.areNotificationsEnabled());
+        boolean existe = false, ligado = false;
+        if (nm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = nm.getNotificationChannel(ForjaTreino.CANAL_TREINO);
+            existe = ch != null;
+            ligado = ch != null && ch.getImportance() != NotificationManager.IMPORTANCE_NONE;
+        } else if (nm != null) { existe = true; ligado = true; }
+        r.put("canalExiste", existe);
+        r.put("canalLigado", ligado);
+        r.put("ativa", ForjaTreino.ativa(nm));
+        r.put("resultado", ForjaTreino.ultRes);
+        r.put("quando", ForjaTreino.ultQuando);
+        r.put("tentativas", ForjaTreino.tentativas);
+        r.put("teste", ForjaTreino.teste);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void treinoTeste(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            r.put("resultado", ForjaTreino.testar(getContext()));
+        } catch (Throwable e) {
+            String m = ForjaTreino.curto(e);
+            ForjaTreino.registrar("erro no teste: " + m);
+            r.put("resultado", "erro no teste: " + m);
+        }
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void treinoTesteRemover(PluginCall call) {
+        try { ForjaTreino.removerTeste(getContext()); } catch (Throwable e) { /* nada a tirar */ }
+        call.resolve();
     }
 
     @PluginMethod
