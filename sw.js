@@ -1,6 +1,6 @@
 // Forja: faz o app abrir sem internet e buscar a versão nova quando houver internet.
 // Seus treinos NÃO ficam aqui: ficam no armazenamento do navegador (localStorage), que este arquivo não toca.
-const CACHE='forja-v14';
+const CACHE='forja-v15';
 const BASE=['./','index.html','exercicios.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','fonts/inter-400.woff2','fonts/inter-500.woff2','fonts/inter-600.woff2'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
   const c=await caches.open(CACHE);await c.addAll(BASE);
