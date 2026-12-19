@@ -280,6 +280,7 @@ ol.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;
 .sets{width:100%;border-collapse:separate;border-spacing:0 2px}
 .sets th{font-size:11px;color:var(--mut);font-weight:500;text-align:center;padding:4px}
 .sets td{padding:0 2px;text-align:center;position:relative;height:44px}
+.ed-h,.ed-r{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,1fr) 56px;gap:8px;align-items:center}.ed-h{font-size:12px;color:var(--mut);font-weight:500;padding:0 0 4px}.ed-r{padding:4px 0}.ed-r input{min-height:48px;border-radius:12px;border:0;background:var(--card2);padding:0 12px;color:var(--ink);font-weight:500;width:100%;font-variant-numeric:tabular-nums}.ed-r input:focus{box-shadow:inset 0 0 0 1.5px var(--ink);outline:0}.ed-n{font-size:13px;color:var(--mut);font-weight:500}.ed-x{min-height:48px;min-width:44px;border-radius:12px;font-size:20px;color:var(--mut);font-weight:500}.ed-x.dg{font-size:13px;color:#B3261E;font-weight:600}.ed-err{min-height:20px;margin:0 0 8px;color:#B3261E;font-size:14px;font-weight:500}.ed-pv{background:var(--card2);border-radius:14px;padding:14px;margin:0 0 12px}.ed-pv .cp-lin{border-top:1px solid var(--line)}
 .via-av{display:block;width:100%;text-align:left;min-height:44px;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:var(--card2);color:var(--ink);font-size:14px;font-weight:500}.via-av[hidden]{display:none}
 .sets tr.via td{background:var(--card2)}.cp-r{padding:12px 0;border-bottom:1px solid var(--line)}.cp-r b{display:block;font-weight:600}.cp-r .mut{display:block;font-size:13px;margin:2px 0 8px}.cp-r .btn{margin-top:8px}
 .sets tr.cur td{background:var(--card2)}.sets tr.cur td:first-child{border-radius:10px 0 0 10px}.sets tr.cur td:last-child{border-radius:0 10px 10px 0}
@@ -776,6 +777,58 @@ function desfazerTrocaEx(sessoes,sid,idx,ant){
   if(!it||!ant)return false;
   it.ex=ant.ex;if(ant.tinha)it.exOrig=ant.exOrig;else delete it.exOrig;return true}
 window.FORJA_TROCA={trocarExItem,desfazerTrocaEx};
+
+// ===== editar as séries de um treino salvo (puro; em window.FORJA_ED só para testes) =====
+// só altera kg, reps, esforço, nota (e marca ed:true) daquele item; a marca pr é refeita só do treino editado em diante, para aquele exercício
+const ED_KG=500,ED_REPS=100,ED_TEMPO=600;
+function edLer(txt,tipo,tempo){ // tipo 'kg'|'reps'; devolve {v:número|null, t:texto limpo} ou {erro}
+  const s=String(txt??'').trim();if(s==='')return{v:null,t:''};
+  if(tipo==='kg'){if(!/^\d+([.,]\d+)?$/.test(s))return{erro:'Carga inválida. Use só números, por exemplo 32,5.'};const v=num(s);if(v>ED_KG)return{erro:`Carga acima de ${ED_KG} kg.`};return{v,t:s}}
+  if(!/^\d+$/.test(s))return{erro:tempo?'Tempo inválido. Use só números inteiros.':'Repetições inválidas. Use só números inteiros.'};
+  const v=+s,lim=tempo?ED_TEMPO:ED_REPS;if(v>lim)return{erro:tempo?`Tempo acima de ${lim} s.`:`Repetições acima de ${lim}.`};return{v,t:s}}
+// metade da carga, arredondada para 0,5 kg; arred=true quando a metade não caía em meio quilo
+function edMetade(kg){const v=num(kg);if(!(v>0))return null;const m=Math.round(v)/2;return{de:v,para:m,arred:Math.abs(v/2-m)>1e-9}}
+const edKgTxt=v=>String(Math.round(v*100)/100).replace('.',',');
+function edSnap(it){return JSON.stringify(it)}
+// rows: [{o:índice da série original ou null, kg, reps}] já validados
+function edAplicar(sessoes,sid,idx,rows,esforco,nota){
+  const s=(Array.isArray(sessoes)?sessoes:[]).find(x=>x&&x.id===sid),it=s?.itens?.[idx];
+  if(!it||!Array.isArray(it.series)||!rows.length)return null;
+  const antes=edSnap(it),ant=it.series;
+  const nov=rows.map(r=>{
+    const kt=String(r.kg??'').trim(),rt=String(r.reps??'').trim(),kn=kt===''?'':edKgTxt(num(kt));
+    if(r.o!=null&&ant[r.o]){const x=ant[r.o];
+      if(kt!==String(x.kg??'').trim())x.kg=kn;
+      if(rt!==String(x.reps??'').trim())x.reps=rt;
+      return x}
+    return{kg:kn,reps:rt,ok:true}});
+  it.series=nov;
+  if(esforco)it.esforco=esforco;else delete it.esforco;
+  const n=String(nota??'').trim();if(n)it.nota=n;else delete it.nota;
+  if(edSnap(it)===antes){it.series=ant;return null}
+  it.ed=true;
+  const snaps=[{sid,ix:idx,snap:antes}];
+  snaps.push(...edPR(sessoes,sid,it.ex,idx));
+  return{sid,ix:idx,snaps}}
+// refaz a marca pr dos treinos DAQUELE exercício, do treino editado em diante (os anteriores não mudam); devolve o estado anterior dos itens que mudaram
+function edPR(sessoes,sid,ex,idxEditado){
+  const out=[];if(emTempo(ex))return out;
+  const ord=[...sessoes].sort((a,b)=>a.data.localeCompare(b.data)),k=ord.findIndex(x=>x.id===sid);if(k<0)return out;
+  let best=0;
+  for(let i=0;i<k;i++)for(const it of ord[i].itens)if(it.ex===ex)for(const x of it.series.filter(work))best=Math.max(best,e1(x.kg,x.reps));
+  for(let i=k;i<ord.length;i++){let acc=best;const ses=ord[i];
+    ses.itens.forEach((it,ix)=>{if(it.ex!==ex)return;let sb=0,snap=null;
+      for(const x of it.series){let pr=false;
+        if(work(x)){const cur=e1(x.kg,x.reps);pr=best>0&&cur>best&&cur>sb;sb=Math.max(sb,cur);acc=Math.max(acc,cur)}
+        if(!!x.pr!==pr){if(!snap)snap=edSnap(it);if(pr)x.pr=1;else delete x.pr}}
+      if(snap)out.push({sid:ses.id,ix,snap})});
+    best=acc}
+  return out}
+function edDesfaz(sessoes,u){
+  if(!u)return[];const ids=new Set();
+  for(const q of [...u.snaps].reverse()){const s=sessoes.find(x=>x&&x.id===q.sid);if(!s||!s.itens?.[q.ix])continue;s.itens[q.ix]=JSON.parse(q.snap);ids.add(q.sid)}
+  return[...ids]}
+window.FORJA_ED={edLer,edMetade,edAplicar,edPR,edDesfaz,edKgTxt};
 // ===== nome do backup em Downloads (puro; em window.FORJA_BKP só para testes) =====
 // primeiro nome livre: forja-backup-AAAA-MM-DD.json, depois " (1)", " (2)"... Nunca sobrescreve.
 function nomeBackupLivre(fn,existentes){
@@ -993,7 +1046,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.18.22';
+const VERSAO='2026.12.18.23';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -1274,6 +1327,66 @@ function trOk(){
   if(!TX||!TX.novo)return;const {sid,ix,novo}=TX,it=S.sessoes.find(x=>x.id===sid)?.itens?.[ix];if(!it)return;
   const de=EXM[it.ex]?.n||it.ex,para=EXM[novo]?.n||novo;
   fecharFolha();setTimeout(()=>trAplica(sid,ix,novo,`Trocado: ${de} → ${para}`),REDUZ()?0:540)}
+
+// ===== Histórico: editar as séries de um treino salvo =====
+let ED=null,edU=null;
+const edTempo=()=>{const it=ED&&S.sessoes.find(x=>x.id===ED.sid)?.itens?.[ED.ix];return!!it&&emTempo(it.ex)};
+function edLinhasHtml(){
+  const tm=edTempo();let n=0;
+  return ED.rows.map((r,k)=>{const lab=r.tipo==='a'?'Aquec.':String(++n),c=ED.conf===k;
+    return`<div class="ed-r"><span class="ed-n">${esc(lab)}</span><input id="ed-kg-${k}" inputmode="decimal" value="${esc(r.kg)}" placeholder="kg" aria-label="Carga da série ${esc(lab)}"><input id="ed-rp-${k}" inputmode="numeric" value="${esc(r.reps)}" placeholder="${tm?'s':'reps'}" aria-label="${tm?'Tempo':'Repetições'} da série ${esc(lab)}"><button class="ed-x ${c?'dg':''}" data-a="edrem" data-n="${k}" aria-label="${c?'Confirmar remover':'Remover'} série ${esc(lab)}">${c?'Remover?':'×'}</button></div>`}).join('')}
+function edSync(){if(!ED)return;ED.rows.forEach((r,k)=>{const a=document.getElementById('ed-kg-'+k),b=document.getElementById('ed-rp-'+k);if(a)r.kg=a.value;if(b)r.reps=b.value});
+  const nt=document.getElementById('ed-nota');if(nt)ED.nota=nt.value}
+function edRefaz(){const el=document.getElementById('ed-l');if(el)el.innerHTML=edLinhasHtml()}
+function edErro(m){const e=document.getElementById('ed-err');if(e)e.textContent=m||''}
+function edHtml(){
+  const it=S.sessoes.find(x=>x.id===ED.sid)?.itens?.[ED.ix],tm=edTempo();
+  return`<p class="mut" style="margin:0 0 12px"><b style="color:var(--ink)">${esc(EXM[it.ex]?.n||it.ex)}</b></p>
+  <div class="ed-h"><span></span><span>Carga (kg)</span><span>${tm?'Tempo (s)':'Repetições'}</span><span></span></div>
+  <div id="ed-l">${edLinhasHtml()}</div>
+  <div class="row" style="gap:8px;margin:12px 0;flex-wrap:wrap"><button class="btn sm alt" data-a="edmais">${ICON.plus} Série</button><button class="btn sm alt" data-a="eddiv">Dividir cargas por 2</button></div>
+  <div id="ed-prev"></div>
+  <div class="cf" style="padding-top:4px"><span>Como foi?</span>${ESF.map(([v,l])=>`<button class="chip" data-a="edesf" data-v="${v}" aria-pressed="${ED.esf===v}">${l}</button>`).join('')}</div>
+  <div class="field" style="margin-bottom:12px"><input id="ed-nota" maxlength="300" value="${esc(ED.nota||'')}" placeholder="Anotação" aria-label="Anotação do exercício"></div>
+  <p id="ed-err" class="ed-err" role="alert"></p>
+  <button class="btn hot wide" data-a="edsalvar">Salvar</button>`}
+function abrirEditar(sid,ix){
+  if(folhaAt)return;const it=S.sessoes.find(x=>x.id===sid)?.itens?.[ix];if(!it||!Array.isArray(it.series))return;
+  ED={sid,ix,rows:it.series.map((s,k)=>({o:k,kg:String(s.kg??''),reps:String(s.reps??''),tipo:s.tipo||''})),esf:it.esforco||'',nota:it.nota||'',conf:-1};
+  abrirFolha({titulo:'Editar séries',html:edHtml(),aoFechar:()=>{ED=null}})}
+function edMais(){edSync();ED.conf=-1;ED.rows.push({o:null,kg:'',reps:'',tipo:''});edRefaz();edErro('');requestAnimationFrame(()=>document.getElementById('ed-kg-'+(ED.rows.length-1))?.focus())}
+function edRem(k){if(!ED)return;edSync();if(ED.conf!==k){ED.conf=k;edRefaz();return}
+  if(ED.rows.length<=1){ED.conf=-1;edRefaz();edErro('O exercício precisa de pelo menos uma série.');return}
+  ED.rows.splice(k,1);ED.conf=-1;edRefaz();edErro('')}
+function edDividir(){
+  if(!ED)return;edSync();const tm=edTempo(),L=[];let n=0;
+  for(let k=0;k<ED.rows.length;k++){const r=ED.rows[k],lab=r.tipo==='a'?'Aquecimento':'Série '+(++n),l=edLer(r.kg,'kg');
+    if(l.erro){edErro(lab+': '+l.erro);return}
+    const m=l.v>0?edMetade(l.t):null;if(m)L.push({k,lab,m})}
+  if(!L.length){edErro('');document.getElementById('ed-prev').innerHTML='';toast('Nenhuma série com carga');return}
+  ED.div=L;edErro('');
+  document.getElementById('ed-prev').innerHTML=`<div class="ed-pv"><b>Dividir cargas por 2</b>${L.map(x=>`<div class="cp-lin"><span>${esc(x.lab)}</span><b>${esc(fmtN(x.m.de))} → ${esc(fmtN(x.m.para))} kg${x.m.arred?' (arredondado)':''}</b></div>`).join('')}${L.some(x=>x.m.arred)?'<p class="mut" style="font-size:13px;margin:8px 0 0">Arredondado para o meio quilo mais perto. Confira os valores marcados.</p>':''}
+   <div class="row" style="gap:8px;margin-top:12px"><button class="btn hot" data-a="edap">Aplicar</button><button class="btn alt" data-a="edcan">Cancelar</button></div></div>`}
+function edAplicaDiv(){if(!ED?.div)return;edSync();for(const x of ED.div){const r=ED.rows[x.k];if(r)r.kg=edKgTxt(x.m.para)}ED.div=null;document.getElementById('ed-prev').innerHTML='';edRefaz()}
+function edSnack(txt,u){
+  clearTimeout(trT);document.querySelector('.tr-snack')?.remove();
+  const el=document.createElement('div');el.className='cd-snack tr-snack';el.setAttribute('role','status');
+  el.innerHTML=`<div class="cd-sn"><span>${esc(txt)}</span><button class="cd-un" data-a="eddesf">Desfazer</button></div>`;
+  document.body.append(el);requestAnimationFrame(()=>el.classList.add('on'));edU=u;trT=setTimeout(()=>{trSnackFecha();edU=null},6000)}
+function edSalvar(){
+  if(!ED)return;edSync();const tm=edTempo();let n=0;
+  for(const r of ED.rows){const lab=r.tipo==='a'?'Aquecimento':'Série '+(++n),a=edLer(r.kg,'kg'),b=edLer(r.reps,'reps',tm);
+    if(a.erro||b.erro){edErro(lab+': '+(a.erro||b.erro));return}
+    if(r.o==null&&b.t===''){edErro(lab+': informe as repetições.');return}}
+  if(!ED.rows.length){edErro('O exercício precisa de pelo menos uma série.');return}
+  const {sid,ix}=ED,u=edAplicar(S.sessoes,sid,ix,ED.rows,ED.esf,ED.nota);
+  if(!u){fecharFolha();toast('Nada mudou');return}
+  for(const id of new Set(u.snaps.map(q=>q.sid))){const ses=S.sessoes.find(x=>x.id===id);if(ses)salvarItem('sessoes',ses)}
+  fecharFolha();setTimeout(()=>{trDepois(sid);edSnack('Séries editadas',u)},REDUZ()?0:540)}
+function edDesfazer(){
+  const u=edU;if(!u)return;const ids=edDesfaz(S.sessoes,u);
+  for(const id of ids){const ses=S.sessoes.find(x=>x.id===id);if(ses)salvarItem('sessoes',ses)}
+  trSnackFecha();edU=null;trDepois(u.sid);toast('Edição desfeita')}
 
 // ===== treino em andamento: trocar o exercício e deixar para o fim da fila =====
 // A ordem da fila é a ordem de S.atual.itens; o "atual" é S.atual.aberto. Séries feitas ficam dentro do item, então mover o item não perde nada.
@@ -2537,7 +2650,7 @@ function vEvo(){
   }else{
     const ses=[...S.sessoes].sort((a,b)=>b.data.localeCompare(a.data));
     h+=ses.length?ses.map(s=>`<details class="card hist" data-sid="${esc(s.id)}"><summary><div><h3>Treino ${esc(s.diaNome)} · ${esc(s.titulo||'')}</h3><span class="mut" style="font-size:14px">${esc(fmtDL(s.data))} · ${s.dur||0} min</span></div><b>${fmtN(volSessao(s))} kg</b></summary>
-    <table class="tb" style="margin-top:8px"><tbody>${s.itens.map((i,ix)=>`<tr><td>${esc(EXM[i.ex]?.n||i.ex)}${i.exOrig&&i.exOrig!==i.ex?`<br><span class="mut" style="font-size:13px">Trocado (original: ${esc(EXM[i.exOrig]?.n||i.exOrig)})</span>`:''}${i.nota?`<br><span class="mut" style="font-size:13px">${esc(i.nota)}</span>`:''}<br><span class="row" style="gap:0 8px;margin:2px 0 0 -10px;flex-wrap:wrap"><button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="trex" data-sid="${esc(s.id)}" data-ix="${ix}">Trocar exercício deste registro</button>${i.exOrig&&i.exOrig!==i.ex?`<button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="trorig" data-sid="${esc(s.id)}" data-ix="${ix}">Voltar ao original</button>`:''}</span></td><td class="mut">${i.series.map(x=>`${x.tipo?esc(TIPOL[x.tipo]||'')+' ':''}${esc(x.kg||0)}×${esc(x.reps)}${x.pr?' (PR)':''}`).join(' · ')}</td></tr>`).join('')}</tbody></table>
+    <table class="tb" style="margin-top:8px"><tbody>${s.itens.map((i,ix)=>`<tr><td>${esc(EXM[i.ex]?.n||i.ex)}${i.exOrig&&i.exOrig!==i.ex?`<br><span class="mut" style="font-size:13px">Trocado (original: ${esc(EXM[i.exOrig]?.n||i.exOrig)})</span>`:''}${i.nota?`<br><span class="mut" style="font-size:13px">${esc(i.nota)}</span>`:''}${i.ed?`<br><span class="mut" style="font-size:13px">Editado</span>`:''}<br><span class="row" style="gap:0 8px;margin:2px 0 0 -10px;flex-wrap:wrap"><button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="trex" data-sid="${esc(s.id)}" data-ix="${ix}">Trocar exercício deste registro</button><button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="edit" data-sid="${esc(s.id)}" data-ix="${ix}">Editar séries</button>${i.exOrig&&i.exOrig!==i.ex?`<button class="btn sm ghost" style="font-size:13px;padding:0 10px;text-align:left;white-space:normal;line-height:1.25" data-a="trorig" data-sid="${esc(s.id)}" data-ix="${ix}">Voltar ao original</button>`:''}</span></td><td class="mut">${i.series.map(x=>`${x.tipo?esc(TIPOL[x.tipo]||'')+' ':''}${esc(x.kg||0)}×${esc(x.reps)}${x.pr?' (PR)':''}`).join(' · ')}</td></tr>`).join('')}</tbody></table>
     <button class="btn sm ghost dg" style="margin-top:12px" data-a="delsess" data-id="${esc(s.id)}">Apagar este treino</button></details>`).join(''):'<p class="mut">Nenhum treino concluído ainda.</p>';
   }
   $('#view').innerHTML=h;
@@ -3005,7 +3118,7 @@ document.addEventListener('click',ev=>{
    cpper:()=>{corpoSem=+b.dataset.k;vEvo()},
    gocorpo:()=>irCorpo(b.dataset.r),
    agua:abrirAgua,prot:abrirProteina,folhafechar:()=>fecharFolha(),completar:abrirCompletar,usarsug:()=>{if(usarSug(i,+b.dataset.k)){salvarAtual();compRefaz()}},usartodas:()=>{let n=0;S.atual.itens.forEach((it,ii)=>it.series.forEach((x,kk)=>{if(semNum(x)&&usarSug(ii,kk))n++}));if(n){salvarAtual();compRefaz()}else toast('Não há sugestão para usar')},compfim:()=>fecharFolha(),compagora:()=>{fecharFolha(true,true);abrirCompletar()},descartarpend:()=>{fecharFolha(true,true);concluir('desc')},
-   trex:()=>abrirTroca(b.dataset.sid,+b.dataset.ix),trpick:()=>trPick(b.dataset.ex),trok:trOk,trvolta:()=>history.back(),trdesf:trDesfaz,
+   trex:()=>abrirTroca(b.dataset.sid,+b.dataset.ix),edit:()=>abrirEditar(b.dataset.sid,+b.dataset.ix),edmais:edMais,edrem:()=>edRem(+b.dataset.n),eddiv:edDividir,edap:edAplicaDiv,edcan:()=>{if(ED)ED.div=null;const p=document.getElementById('ed-prev');if(p)p.innerHTML=''},edsalvar:edSalvar,eddesf:edDesfazer,edesf:()=>{if(!ED)return;edSync();ED.esf=ED.esf===b.dataset.v?'':b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===ED.esf))},trpick:()=>trPick(b.dataset.ex),trok:trOk,trvolta:()=>history.back(),trdesf:trDesfaz,
    trorig:()=>{const it=S.sessoes.find(x=>x.id===b.dataset.sid)?.itens?.[+b.dataset.ix];if(it?.exOrig)trAplica(b.dataset.sid,+b.dataset.ix,it.exOrig,'Voltou ao exercício original')},
    bkcompartilhar:async()=>{try{await FAj()?.compartilhar({uri:bkUri})}catch(e){toast('Não consegui abrir o compartilhar')}},
    ptq:()=>ptToque(b.dataset.id,b),ptdesf:ptDesfaz,ptdel:()=>ptApagaItem(b),ptsomar:ptSomar,ptsug:()=>ptSugAdd(b.dataset.n),
