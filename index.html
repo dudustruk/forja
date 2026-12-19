@@ -293,7 +293,7 @@ tr.t-a .tp,tr.t-d .tp,tr.t-f .tp{background:var(--bg);box-shadow:inset 0 0 0 1.5
 .ck{width:44px;height:44px;display:grid;place-items:center;margin:auto;color:var(--bg);position:relative}
 .ck::before{content:"";position:absolute;inset:10px;border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--faint)}
 tr.cur .ck::before{box-shadow:inset 0 0 0 1.5px var(--ink)}
-.ck svg{position:relative;width:14px;height:14px;opacity:0}
+.ck svg{position:relative;width:22px;height:22px;opacity:0}.ck svg path{stroke-dasharray:1;stroke-dashoffset:0}
 tr.ok .ck::before{background:var(--ink);box-shadow:none}tr.ok .ck svg{opacity:1}
 .prb{position:absolute;top:-1px;right:-2px;background:var(--ink);color:var(--bg);font-size:10px;font-weight:600;border-radius:99px;padding:1px 6px}
 .leg{font-size:12px;color:var(--mut);margin-top:8px}
@@ -326,17 +326,24 @@ tr.ok .ck::before{background:var(--ink);box-shadow:none}tr.ok .ck svg{opacity:1}
 .cf{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;padding:0 0 12px}.cf>span{font-weight:500;font-size:14px;margin-right:4px}
 .hb{width:44px;height:44px;border-radius:50%;font-weight:600;font-size:17px;color:var(--mut);flex:none;border:6px solid transparent;background:var(--card2);background-clip:padding-box}
 @media(max-width:760px){.wmed .media{display:none}.wmed .row{margin-top:0!important}}
-body.resting main{padding-bottom:calc(252px + var(--sa-b))!important}
-@media(min-width:901px){body.resting main{padding-bottom:172px!important}}
+body.resting main{padding-bottom:calc(340px + var(--sa-b))!important}
+@media(min-width:901px){body.resting main{padding-bottom:260px!important}}
 .incg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));column-gap:24px}
 .inc{width:84px;min-height:46px;border-radius:12px;border:0;background:var(--card2);text-align:center;font-weight:600;color:var(--ink)}
 .rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + var(--sa-b));width:min(540px,calc(100% - 24px));background:var(--tbg);color:var(--tfg);border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:12px;z-index:40}
-.rest .ring{position:relative;width:48px;height:48px;flex:none}
-.rest .ring svg{width:48px;height:48px;transform:rotate(-90deg)}
-.rest .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .rest .info{flex:1;font-size:12px;color:var(--faint);overflow:hidden}.rest .info strong{display:block;color:var(--tfg);font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rest .btn{background:var(--rbtn);color:#fff;padding:0 12px;min-height:44px;border:0;border-radius:12px;font-size:14px}
 .rest .btn:last-child{background:#fff;color:#090909}
+.rest.rg{padding:14px;gap:14px}
+.rest.rg .ring{position:relative;width:128px;height:128px;flex:none}
+.rest.rg .ring svg{width:128px;height:128px;transform:rotate(-90deg)}
+.rest.rg .ring .rp{transition:none}
+.rest.rg .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:32px;font-weight:400;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rest.rg .rc{flex:1;min-width:0;display:grid;gap:10px}
+.rest.rg .info{flex:none}.rest.rg .info .rl{display:block;font-size:13px}.rest.rg .info strong{margin-top:2px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rest.rg .rb{display:flex;gap:6px}.rest.rg .rb .btn{flex:1 1 0;min-width:44px;padding:0 6px}.rest.rg .rb .btn:last-child{flex:1.5 1 0}
+.rest.rg.pulso .ring{animation:restPulso .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes restPulso{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
 .rest.fim{padding:14px 12px 12px;flex-wrap:wrap;gap:10px}.rest.fim .info{flex:1 0 100%;padding:0 6px}.rest.fim .info strong{font-size:17px;font-weight:600}.rest.fim .btn{flex:1}.rest.fim .btn.big{flex:2}
 .rest.fim .info{order:1}.rest.fim [data-a=cardio]{order:2;flex:1 0 100%}.rest.fim [data-a=compnao]{order:3}.rest.fim [data-a=concluir]{order:4}
 .rest.fim .btn.big{min-height:52px;padding:0 18px;font-size:16px;font-weight:600;border-radius:14px}
@@ -354,7 +361,7 @@ body::before{top:0;height:var(--sa-t)}body::after{bottom:0;height:var(--sa-b)}
 .cd-mb{margin:0 0 8px;padding-left:0;justify-content:flex-start}.cd-mais{margin:0 0 12px;opacity:0;transition:opacity .2s ease}.cd-mais[hidden]{display:none}.cd-mais.on{opacity:1}
 .cd-save{margin-top:8px}
 .cd-snack{position:fixed;left:50%;bottom:calc(90px + var(--sa-b));transform:translate(-50%,16px);width:min(540px,calc(100% - 24px));z-index:130;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s cubic-bezier(.2,.8,.2,1)}
-.cd-snack.on{opacity:1;transform:translate(-50%,0)}body.resting .cd-snack{bottom:calc(272px + var(--sa-b))}
+.cd-snack.on{opacity:1;transform:translate(-50%,0)}body.resting .cd-snack{bottom:calc(360px + var(--sa-b))}
 .cd-sn{pointer-events:auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--tbg);color:var(--tfg);border-radius:14px;padding:0 6px 0 18px;min-height:52px;font-size:15px;font-weight:500}
 .cd-un{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;color:var(--tfg);font-weight:600;text-decoration:underline}
 .cd-selo.pop{animation:agPop .55s cubic-bezier(.2,.8,.2,1)}
@@ -553,6 +560,36 @@ table.tb th{color:var(--mut);font-weight:500;font-size:13px}
 .sw input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--bg);transition:left .2s;box-shadow:0 1px 3px rgb(0 0 0/.25)}
 .sw input[type=checkbox]:checked{background:var(--ink)}.sw input[type=checkbox]:checked::after{left:25px}
 .sw small{display:block;color:var(--mut);font-size:13px}
+
+/* ===== microinterações: visto da série, botão que vira feito, seletor deslizante ===== */
+.ck.pop{animation:ckPop .22s cubic-bezier(.2,.8,.2,1)}
+.ck.pop::before{animation:ckFill .16s ease-out}
+.ck.pop svg path{animation:ckDraw .3s cubic-bezier(.2,.8,.2,1) .04s backwards}
+tr.pop td,tr.upop td{animation:rowIn .16s ease-out}
+@keyframes ckPop{0%{transform:scale(1)}45%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes ckFill{from{opacity:0}to{opacity:1}}
+@keyframes ckDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes rowIn{from{opacity:.55}to{opacity:1}}
+.btn.fz{position:relative;color:transparent!important}
+.btn.fz .fzc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--fzc,var(--bg));animation:fzIn .16s ease-out}
+.btn.fz svg path{stroke-dasharray:1;stroke-dashoffset:0;animation:ckDraw .3s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes fzIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.sgi{position:relative;isolation:isolate}
+.sgi>.sg-ind{position:absolute;left:0;top:0;width:0;height:0;z-index:0;pointer-events:none;transform-origin:0 0;background:var(--ink);border-radius:99px;opacity:0;will-change:transform}
+.sgi.sg-pronto>.sg-ind{opacity:1}
+.sgi.sg-anim>.sg-ind{transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.sgi>:not(.sg-ind){position:relative}
+.seg.sgi>.sg-ind{background:var(--bg);box-shadow:0 1px 2px rgb(0 0 0/.06);border-radius:9px}
+.seg.sgi [aria-pressed=true]{background:transparent;box-shadow:none}
+.seg.sgi a:active,.seg.sgi button:active{background:transparent;box-shadow:none}
+.sgi .chip{background:transparent}
+.sgi .chip::before{content:"";position:absolute;inset:0;border-radius:99px;background:var(--card2);z-index:-1}
+.sgi .chip[aria-pressed=true]{background:transparent}
+.sgi .chip[aria-pressed=true]::before{opacity:0}
+.per.sgi>.sg-ind{border-radius:8px}
+.per.sgi [aria-pressed=true] span{background:transparent}
+.per.sgi button{position:relative}
+@media (prefers-reduced-motion:reduce){.sgi>.sg-ind{transition:none!important}}
 </style>
 
 <script src="exercicios.js"></script>
@@ -588,6 +625,7 @@ const iniciais=n=>String(n).split(/\s+/).filter(w=>w.length>2).slice(0,2).map(w=
 const mmss=s=>Math.floor(s/60)+':'+pad(s%60);
 function toast(t,cls='',ms=3000){const e=document.createElement('div');e.className='toast '+cls;e.setAttribute('role','status');e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),ms)}
 const I=(p,w=20,sw=2)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const CKSVG='<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5.5 11.5l3.8 3.8 7.2-8"/></svg>';
 const ICON={left:I('<path d="M15 6l-6 6 6 6"/>',22,1.8),chev:I('<path d="M6 9l6 6 6-6"/>',14,1.8),up:I('<path d="M6 15l6-6 6 6"/>'),down:I('<path d="M6 9l6 6 6-6"/>'),right:I('<path d="M9 6l6 6-6 6"/>'),del:I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),edit:I('<path d="M4 20h4L19 9l-4-4L4 16z"/>',20,1.8),ficha:I('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/>',20,1.8),hist:I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',20,1.8),ruler:I('<rect x="2" y="8" width="20" height="8" rx="2"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',20,1.8),swap:I('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'),ok:I('<path d="M5 12l5 5 9-10"/>',22,3),plus:I('<path d="M12 5v14M5 12h14"/>'),copy:I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>'),flame:I('<path d="M12 3s5 4.5 5 10a5 5 0 01-10 0c0-2.5 1.5-4 1.5-4S9 11 11 11c0-3 1-6 1-8z"/>'),trophy:I('<path d="M8 4h8v5a4 4 0 01-8 0zM6 5H3v2a3 3 0 003 3M18 5h3v2a3 3 0 01-3 3M12 13v4M8 21h8M9 17h6"/>'),timer:I('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>'),plate:I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>'),play:I('<path d="M7 5l12 7-12 7z"/>'),dl:I('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),ul:I('<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'),pc:I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>')};
 
 // ===== corpo: peso, calorias e proteína (contas puras, sem tela) =====
@@ -1046,7 +1084,7 @@ function recuperacao(){
 const topReps=r=>{const m=String(r??'').match(/\d+/g);return m?+m.at(-1):null};
 const REGRA='Pare cada série quando sobrarem 1–2 repetições. Bateu o topo das reps em todas as séries? Suba a carga.';
 const vivo=e=>!!e&&!e.arquivado;
-const VERSAO='2026.12.18.23';
+const VERSAO='2026.12.18.24';
 // Dentro do aplicativo Android (Capacitor) algumas coisas usam recursos nativos; na web nada muda.
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PL=n=>{try{return window.Capacitor.Plugins?.[n]||window.Capacitor.registerPlugin(n)}catch(e){return null}};
@@ -1133,7 +1171,7 @@ function infoDesc(i,vai){
   return'Último exercício feito';
 }
 const ESF=[['facil','Fácil'],['ok','Na medida'],['pesado','Pesado demais']];
-const comoFoi=(it,i)=>`<div class="cf"><span>Como foi?</span>${ESF.map(([v,l])=>`<button class="chip" data-a="esf" data-i="${i}" data-v="${v}" aria-pressed="${it.esforco===v}">${l}</button>`).join('')}</div>`;
+const comoFoi=(it,i)=>`<div class="cf sgi" data-sgk="esf${i}"><span>Como foi?</span>${ESF.map(([v,l])=>`<button class="chip" data-a="esf" data-i="${i}" data-v="${v}" aria-pressed="${it.esforco===v}">${l}</button>`).join('')}</div>`;
 const bigHtml=(kg,r,tm)=>tm?`${esc(r||'–')}<small>s</small>`:num(kg)?`${esc(kg)}<small>kg</small><span class="mx">× ${esc(r||'–')}</span>`:`${esc(r||'–')}<small>reps</small>`;
 function bigPn(){const p=$('.pn[data-i]'),el=$('#pn-big');if(!p||!el||!S.atual)return;const it=S.atual.itens[+p.dataset.i];if(!it)return;el.innerHTML=bigHtml($('#pn-kg')?.value,$('#pn-reps')?.value,emTempo(it.ex,it.reps))}
 function painel(it,i,k,nw){
@@ -1205,7 +1243,7 @@ function secCarga(prox){
    <div class="row" style="gap:10px;margin-top:2px;align-items:baseline"><span class="big">${fmtN(val)}<small>${un}</small></span>${dif!=null&&dif!==0?`<span class="pill ${dif>0?'pos':''}">${dif>0?'+':'−'}${fmtN(Math.abs(dif))} ${un}</span>`:''}</div>
    ${!tm&&ult?.e1?`<p class="ini-s">≈ ${fmtN(ult.e1)} kg de 1RM estimado</p>`:''}
    ${linha(pts,un,{h:150})}
-   <div class="per" role="group" aria-label="Período">${Object.keys(PERD).map(k=>`<button data-a="inper" data-k="${k}" aria-pressed="${iniPer===k}" aria-label="Últimos ${k==='1m'?'1 mês':k==='3m'?'3 meses':'6 meses'}"><span>${k}</span></button>`).join('')}</div></section>`;
+   <div class="per sgi" data-sgt="span" data-sgk="perini" role="group" aria-label="Período">${Object.keys(PERD).map(k=>`<button data-a="inper" data-k="${k}" aria-pressed="${iniPer===k}" aria-label="Últimos ${k==='1m'?'1 mês':k==='3m'?'3 meses':'6 meses'}"><span>${k}</span></button>`).join('')}</div></section>`;
 }
 function vInicio(){
   const v=$('#view');
@@ -1346,7 +1384,7 @@ function edHtml(){
   <div id="ed-l">${edLinhasHtml()}</div>
   <div class="row" style="gap:8px;margin:12px 0;flex-wrap:wrap"><button class="btn sm alt" data-a="edmais">${ICON.plus} Série</button><button class="btn sm alt" data-a="eddiv">Dividir cargas por 2</button></div>
   <div id="ed-prev"></div>
-  <div class="cf" style="padding-top:4px"><span>Como foi?</span>${ESF.map(([v,l])=>`<button class="chip" data-a="edesf" data-v="${v}" aria-pressed="${ED.esf===v}">${l}</button>`).join('')}</div>
+  <div class="cf sgi" data-sgk="edesf" style="padding-top:4px"><span>Como foi?</span>${ESF.map(([v,l])=>`<button class="chip" data-a="edesf" data-v="${v}" aria-pressed="${ED.esf===v}">${l}</button>`).join('')}</div>
   <div class="field" style="margin-bottom:12px"><input id="ed-nota" maxlength="300" value="${esc(ED.nota||'')}" placeholder="Anotação" aria-label="Anotação do exercício"></div>
   <p id="ed-err" class="ed-err" role="alert"></p>
   <button class="btn hot wide" data-a="edsalvar">Salvar</button>`}
@@ -1434,7 +1472,7 @@ function twDesfazFim(u){
 // o texto "Próximo: ..." do descanso (e o da notificação) acompanha a fila
 function restInfo(){
   if(!rest||!rest.it||!S.atual)return;const i=S.atual.itens.indexOf(rest.it);if(i<0)return;
-  rest.info=infoDesc(i,false);if(notAg)agendarFim();ntPush()}
+  rest.info=infoDesc(i,false);restDraw();if(notAg)agendarFim();ntPush()}
 function twDepois(){restInfo();vTreino();const ab=S.atual?.aberto;if(ab>=0)requestAnimationFrame(()=>document.getElementById('wx-'+ab)?.scrollIntoView({block:'nearest',behavior:REDUZ()?'auto':'smooth'}))}
 function twSnack(txt,u){
   clearTimeout(trT);document.querySelector('.tr-snack')?.remove();
@@ -1649,7 +1687,7 @@ function vTreino(){
     ${aq?`<button class="btn sm alt" style="margin-bottom:12px" data-a="aquec" data-i="${i}">${ICON.plus} Adicionar aquecimento</button>`:''}
     ${it.series.some(semNum)?`<button class="btn sm alt" style="margin-bottom:12px" data-a="completar">Completar séries da notificação</button>`:''}
     <table class="sets"><thead><tr><th>Série</th><th>Anterior</th><th>kg</th><th>Reps</th><th>Feito</th></tr></thead><tbody>
-    ${it.series.map((s,k)=>{if(s.tipo!=='a')n++;return`<tr class="${s.ok?'ok':''} ${k===ck?'cur':''} ${s.tipo?'t-'+s.tipo:''} ${s.viaNotif?'via':''}"><td><button class="tp" data-a="tipo" data-i="${i}" data-k="${k}" aria-label="Série ${k+1}, tipo ${TIPON[s.tipo||'n']}. Toque para mudar">${s.tipo?TIPOL[s.tipo]:n}</button></td><td><button class="ant" data-a="ant" data-i="${i}" data-k="${k}" ${s.ant?'':'disabled'} aria-label="Copiar série anterior">${esc(s.ant||'–')}</button></td><td><input id="s-${i}-${k}-kg" inputmode="decimal" data-s="${i}.${k}.kg" value="${esc(s.kg)}" ${s.viaNotif&&s.sug?`placeholder="${esc(s.sug.kg)}"`:''} aria-label="Carga da série ${k+1}"></td><td><input id="s-${i}-${k}-reps" inputmode="numeric" data-s="${i}.${k}.reps" value="${esc(s.reps)}" ${s.viaNotif&&s.sug?`placeholder="${esc(s.sug.reps)}"`:''} aria-label="Repetições da série ${k+1}"></td><td><button class="ck" data-a="ok" data-i="${i}" data-k="${k}" aria-label="Marcar série ${k+1} como feita" aria-pressed="${!!s.ok}">${ICON.ok}</button>${s.pr?'<span class="prb">PR</span>':''}</td></tr>`}).join('')}
+    ${it.series.map((s,k)=>{if(s.tipo!=='a')n++;return`<tr class="${s.ok?'ok':''} ${k===ck?'cur':''} ${s.tipo?'t-'+s.tipo:''} ${s.viaNotif?'via':''}"><td><button class="tp" data-a="tipo" data-i="${i}" data-k="${k}" aria-label="Série ${k+1}, tipo ${TIPON[s.tipo||'n']}. Toque para mudar">${s.tipo?TIPOL[s.tipo]:n}</button></td><td><button class="ant" data-a="ant" data-i="${i}" data-k="${k}" ${s.ant?'':'disabled'} aria-label="Copiar série anterior">${esc(s.ant||'–')}</button></td><td><input id="s-${i}-${k}-kg" inputmode="decimal" data-s="${i}.${k}.kg" value="${esc(s.kg)}" ${s.viaNotif&&s.sug?`placeholder="${esc(s.sug.kg)}"`:''} aria-label="Carga da série ${k+1}"></td><td><input id="s-${i}-${k}-reps" inputmode="numeric" data-s="${i}.${k}.reps" value="${esc(s.reps)}" ${s.viaNotif&&s.sug?`placeholder="${esc(s.sug.reps)}"`:''} aria-label="Repetições da série ${k+1}"></td><td><button class="ck" data-a="ok" data-i="${i}" data-k="${k}" aria-label="Marcar série ${k+1} como feita" aria-pressed="${!!s.ok}">${CKSVG}</button>${s.pr?'<span class="prb">PR</span>':''}</td></tr>`}).join('')}
     </tbody></table>
     <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="addserie" data-i="${i}">${ICON.plus} Série</button>${it.series.length>1?`<button class="btn sm ghost" data-a="rmserie" data-i="${i}">− Série</button>`:''}<button class="chip" data-a="desc" data-i="${i}" aria-label="Mudar tempo de descanso">${ICON.timer} ${it.desc}s</button><button class="hb" data-a="ajuda" aria-label="O que são A, D e F?">?</button></div>
     <input class="nota" id="aj-${i}" data-aj="${i}" value="${esc(it.ajuste||'')}" placeholder="Ajuste do aparelho (ex.: banco 4)" aria-label="Ajuste do aparelho">
@@ -1679,17 +1717,38 @@ async function tela(on){try{if(NATIVO){const ka=PL('KeepAwake');if(!ka)return;co
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tela(!!S.atual)});
 // descanso
 let rest=null;
-function limparDescanso(){if(rest)ntHora=true;clearInterval(rest?.t);rest=null;ntPush();compOn=false;$('#restbox').innerHTML='';document.body.classList.remove('resting');if(notAg)cancelarFim()}
+function limparDescanso(){if(rest)ntHora=true;clearInterval(rest?.t);rest=null;rr=null;ntPush();compOn=false;$('#restbox').innerHTML='';document.body.classList.remove('resting');if(notAg)cancelarFim()}
 function fimDescanso(){if(rest)ntHora=true;limparDescanso();cancelarRep();ntPush()}
+// cartão do descanso: o desenho é montado UMA vez por descanso; depois só o texto e o anel mudam, sempre calculados de rest.fim (nunca de um contador solto)
+let rr=null;const RC=2*Math.PI*57;
+function restMontar(){
+  const box=$('#restbox');if(!box||!rest)return;
+  box.innerHTML=`<div class="rest rg" role="group" aria-label="Descanso"><div class="ring"><svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="57" fill="none" stroke="#3A3A3A" stroke-width="7"/><circle class="rp" cx="64" cy="64" r="57" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="${RC}" stroke-dashoffset="${RC}"/></svg><b role="timer"></b></div><div class="rc"><div class="info"><span class="rl" aria-live="polite"></span><strong></strong></div><div class="rb"><button class="btn sm" data-a="r15m" aria-label="Menos 15 segundos">−15</button><button class="btn sm" data-a="r15" aria-label="Mais 15 segundos">+15</button><button class="btn sm" data-a="rpula"></button></div></div></div>`;
+  const el=box.firstElementChild;
+  rr={rest,el,rp:el.querySelector('.rp'),b:el.querySelector('b'),rl:el.querySelector('.rl'),st:el.querySelector('strong'),bp:el.querySelector('[data-a=rpula]'),r:-1,fim:rest.fim,novo:true,off:'',end:null,info:null}}
+function restPulso(){const el=rr?.el;if(!el||REDUZ())return;el.classList.remove('pulso');void el.offsetWidth;el.classList.add('pulso')}
+function restDraw(){
+  if(!rest)return;const box=$('#restbox');
+  if(!rr||rr.rest!==rest||!box||!box.contains(rr.el))restMontar();
+  if(!rr)return;
+  const agora=Date.now(),r=Math.max(0,Math.round((rest.fim-agora)/1000)),R=REDUZ();
+  const salto=rr.fim!==rest.fim;rr.fim=rest.fim;
+  // anel: continuo (alvo 0,5 s adiante, transição linear de 0,5 s); ao mudar o fim (±15 s, notificação) desliza em 0,25 s; movimento reduzido: sem transição, passo de 1 s
+  const tot=Math.max(1,rest.tot),fr=R?r/tot:Math.max(0,Math.min(1,(rest.fim-agora-(salto||rr.novo||!r?0:500))/1000/tot));
+  const off=String(+(RC*(1-fr)).toFixed(2));
+  if(off!==rr.off){rr.off=off;
+    rr.rp.style.transition=R||rr.novo?'none':salto?'stroke-dashoffset .25s cubic-bezier(.2,.8,.2,1)':'stroke-dashoffset .5s linear';
+    rr.rp.style.strokeDashoffset=off}
+  rr.novo=false;
+  if(r!==rr.r){rr.r=r;rr.b.textContent=mmss(r)}
+  const fim=!r;if(fim!==rr.end){rr.end=fim;rr.el.classList.toggle('end',fim);rr.rl.textContent=fim?'Descanso acabou':'Descanso';rr.bp.textContent=fim?'Ok':'Pular'}
+  const inf=rest.info||'';if(inf!==rr.info){rr.info=inf;rr.st.textContent=inf}
+  if(r>0&&r<=10&&!rest.b10&&rest.tot>10){rest.b10=true;if(S.cfg.som&&!emFundo)bip(1)}
+  if(!r&&!rest.fim0){rest.fim0=true;ntHora=true;ntPush();restPulso();if(!emFundo){cancelarRep();if(S.cfg.som)bip(2);if(S.cfg.vib)vibrar()}}
+  if(!r&&Date.now()-rest.fim>20000)limparDescanso()}
 function descanso(s,info,fim){
   clearInterval(rest?.t);compOn=false;rest={fim:fim||Date.now()+s*1000,tot:s,info,fim0:false,b10:false};document.body.classList.add('resting');
-  const C=2*Math.PI*28;
-  const draw=()=>{const r=Math.max(0,Math.round((rest.fim-Date.now())/1000));const f=Math.min(1,r/rest.tot);
-    $('#restbox').innerHTML=`<div class="rest ${r?'':'end'}" role="status"><div class="ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#3A3A3A" stroke-width="5"/><circle cx="32" cy="32" r="28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg><b>${mmss(r)}</b></div><div class="info">${r?'Descanso':'Descanso acabou'}<strong>${esc(rest.info||'')}</strong></div><button class="btn sm" data-a="r15m" aria-label="Menos 15 segundos">−15</button><button class="btn sm" data-a="r15" aria-label="Mais 15 segundos">+15</button><button class="btn sm" data-a="rpula">${r?'Pular':'Ok'}</button></div>`;
-    if(r>0&&r<=10&&!rest.b10&&rest.tot>10){rest.b10=true;if(S.cfg.som&&!emFundo)bip(1)}
-    if(!r&&!rest.fim0){rest.fim0=true;ntHora=true;ntPush();if(!emFundo){cancelarRep();if(S.cfg.som)bip(2);if(S.cfg.vib)vibrar()}}
-    if(!r&&Date.now()-rest.fim>20000)limparDescanso()};
-  ntHora=false;draw();rest.t=setInterval(draw,500);sincRep();ntPush();
+  rr=null;ntHora=false;restDraw();if(rest)rest.t=setInterval(()=>restDraw(),500);sincRep();ntPush();
 }
 let actx=null;
 // vibração do fim do descanso: no aplicativo usa o motor nativo (3 vibrações, no desenho da intensidade escolhida); na web, navigator.vibrate
@@ -1738,7 +1797,7 @@ async function cancelarFim(){notAg=false;ntPush();const ln=LNo();if(!ln)return;t
 function aoSair(){if(emFundo)return;emFundo=true;agendarFim();ntPush(true)}
 let diaVisto=hoje();
 function aoVoltar(){aguaSync();bkSync();if(hoje()!==diaVisto){diaVisto=hoje();if(!onb&&(rota==='inicio'||rota==='evolucao'))render()}
-  if(rota==='ajustes'){painelAgua();painelBk();painelNt()}if(!emFundo)return;emFundo=false;if(rest&&Date.now()>=rest.fim-300)rest.fim0=true;if(!rest||Date.now()>=rest.fim-300)cancelarRep();cancelarFim();ntPush();ntLer();if(rota==='ajustes')painelBloq()}
+  if(rota==='ajustes'){painelAgua();painelBk();painelNt()}if(!emFundo)return;emFundo=false;if(rest&&Date.now()>=rest.fim-300)rest.fim0=true;restDraw();if(!rest||Date.now()>=rest.fim-300)cancelarRep();cancelarFim();ntPush();ntLer();if(rota==='ajustes')painelBloq()}
 async function pedirNotif(){if(!NATIVO||S.cfg.pediuNotif)return;const ln=LNo();if(!ln)return;
   let p='prompt';try{p=(await ln.checkPermissions()).display}catch(e){}
   if(p==='granted'){S.cfg.pediuNotif=true;salvarPerfil();return}
@@ -1849,7 +1908,7 @@ function ntAplica(st){
   if(sq<=ntSeq)return;ntSeq=sq;
   if(st.pulado){if(rest)fimDescanso();ntHora=true}
   else{const f=+st.fim||0;
-    if(f>Date.now()+300){if(rest){if(rest.fim!==f){rest.fim=f;rest.tot=Math.max(rest.tot,+st.tot||0,Math.round((f-Date.now())/1000));rest.fim0=false;rest.b10=false}}else descanso(+st.tot||60,st.info||'',f);sincRep()}}
+    if(f>Date.now()+300){if(rest){if(rest.fim!==f){rest.fim=f;rest.tot=Math.max(rest.tot,+st.tot||0,Math.round((f-Date.now())/1000));rest.fim0=false;rest.b10=false;restDraw()}}else descanso(+st.tot||60,st.info||'',f);sincRep()}}
   ntUlt='';ntPush()}
 async function ntLer(){const fa=NT();if(!fa)return;try{ntAplica(await fa.treinoEstado())}catch(e){}}
 // ligar ou desligar no meio do treino: o mecanismo que sai cancela o que agendou, o que entra agenda de novo (nunca dois avisos de fim)
@@ -2047,7 +2106,7 @@ function aguaHistHtml(){
 function aguaSecao(){
   const m7=agMedia7(S.agua,hoje());
   return`<section class="isec" id="ag-sec"><header class="hd" style="margin-bottom:4px"><h3>Água</h3></header>
-   <div class="per" role="group" aria-label="Período da água">${[7,30].map(n=>`<button data-a="agper" data-k="${n}" aria-pressed="${agDias===n}" aria-label="Últimos ${n} dias"><span>${n} dias</span></button>`).join('')}</div>
+   <div class="per sgi" data-sgt="span" data-sgk="perag" role="group" aria-label="Período da água">${[7,30].map(n=>`<button data-a="agper" data-k="${n}" aria-pressed="${agDias===n}" aria-label="Últimos ${n} dias"><span>${n} dias</span></button>`).join('')}</div>
    ${aguaGrafico()}
    <div class="cp-lin" style="margin-top:12px"><span>Média dos últimos 7 dias</span><b>${m7==null?'–':esc(agFmtL(m7))+' L'}</b></div>
    <div id="ag-hist" style="margin-top:8px">${aguaHistHtml()}</div></section>`}
@@ -2065,7 +2124,7 @@ function corpoHtml(){
    ${cpBarra('Proteína',hr.prot,metaProt(),'g')}${mk?cpBarra('Calorias',hr.kcal,mk,'kcal'):''}</section>
   <section class="isec"><div class="cp-top"><div class="cp-big">${ult?fmt1(ult.t):'–'}<small>kg</small></div>
    <div class="cp-var">${rs.sem?`<span>${sgn(rs.sem.kg)} kg/sem</span>${selo}`:'<span class="mut" style="font-size:14px;font-weight:400">Faltam dados</span>'}</div></div>
-   <div class="per" role="group" aria-label="Período" style="margin-top:12px">${[4,8,12].map(w=>`<button data-a="cpper" data-k="${w}" aria-pressed="${corpoSem===w}" aria-label="Últimas ${w} semanas"><span>${w} sem</span></button>`).join('')}</div>
+   <div class="per sgi" data-sgt="span" data-sgk="percp" role="group" aria-label="Período" style="margin-top:12px">${[4,8,12].map(w=>`<button data-a="cpper" data-k="${w}" aria-pressed="${corpoSem===w}" aria-label="Últimas ${w} semanas"><span>${w} sem</span></button>`).join('')}</div>
    ${cpGrafico(corpoSem,h)}</section>
   <section class="isec">${gasto}
    <div class="cp-lin" style="margin-top:12px"><span>Calorias, média de 7 dias</span><b>${m7k==null?'–':fmtN(Math.round(m7k))+' kcal'}</b></div>
@@ -2123,6 +2182,72 @@ function gradeInicio(qt,meta){
 
 // ===== Água: folha de baixo reutilizável, registro, avisos =====
 const REDUZ=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+// ===== microinterações =====
+// 1) visto da série: depois de marcar/desmarcar (a tela já foi redesenhada), só põe classes de animação. Nunca muda dado, descanso nem contagem.
+function microMarca(i,k,on){try{
+  const tr=document.querySelector(`.ck[data-i="${i}"][data-k="${k}"]`)?.closest('tr');if(!tr)return;
+  const ck=tr.querySelector('.ck'),cl=on?'pop':'upop';tr.classList.add(cl);if(on)ck.classList.add('pop');
+  setTimeout(()=>{tr.classList.remove(cl);ck.classList.remove('pop')},450)}catch(e){}}
+// 2) botão que vira "feito": chame DEPOIS da ação ter dado certo. A ação nunca espera: o botão só troca o texto por um visto + palavra por 1,5 s.
+let fzLive=null;
+function feitoBtn(b,palavra='Salvo'){
+  try{if(!b||!b.isConnected||b._fz)return;
+    if(!fzLive){fzLive=document.createElement('div');fzLive.className='sr';fzLive.setAttribute('aria-live','polite');fzLive.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';document.body.append(fzLive)}
+    const w=b.offsetWidth;b._fz={};b.style.setProperty('--fzc',getComputedStyle(b).color);if(w)b.style.minWidth=w+'px';b.classList.add('fz');
+    const sp=document.createElement('span');sp.className='fzc';sp.innerHTML=CKSVG.replace('<svg ','<svg width="18" height="18" ')+esc(palavra);b.append(sp);b._fz.sp=sp;
+    fzLive.textContent='';setTimeout(()=>{fzLive.textContent=palavra},30);
+    b._fz.t=setTimeout(()=>{b._fz?.sp.remove();b.classList.remove('fz');b.style.minWidth='';b.style.removeProperty('--fzc');b._fz=null},1500)}catch(e){}}
+// 3) seletor segmentado com indicador deslizante (um componente só): é só pôr class="sgi" no contêiner (e data-sgk="nome" para deslizar também quando a tela é redesenhada; data-sgt="span" se a pílula é um filho do botão).
+// O indicador é um <i class="sg-ind"> com translate + scaleX calculado (a largura nunca é animada); sem JS o aria-pressed continua pintando o item marcado.
+const SGMEM={},SGF=new Set();let SGRaf=0;
+const sgChave=(c,on)=>[c.offsetWidth,c.scrollWidth,on.offsetLeft,on.offsetWidth,on.offsetHeight].join('/');
+function sgGeo(c,on){
+  const t=c.dataset.sgt?on.querySelector(c.dataset.sgt)||on:on,cr=c.getBoundingClientRect(),r=t.getBoundingClientRect();if(!cr.width||!r.width||!c.offsetWidth)return null;
+  const k=cr.width/c.offsetWidth||1,cs=getComputedStyle(t),bl=parseFloat(cs.borderLeftWidth)||0,bt=parseFloat(cs.borderTopWidth)||0,br=parseFloat(cs.borderRightWidth)||0,bb=parseFloat(cs.borderBottomWidth)||0;
+  return{x:(r.left-cr.left)/k-c.clientLeft+c.scrollLeft+bl,y:(r.top-cr.top)/k-c.clientTop+c.scrollTop+bt,w:r.width/k-bl-br,h:r.height/k-bt-bb}}
+function sgSnap(ind,g){clearTimeout(ind._t);const c=ind.parentNode;c.classList.remove('sg-anim');ind.style.width=g.w+'px';ind.style.height=g.h+'px';ind.style.transform=`translate(${g.x}px,${g.y}px)`;ind._g=g;void ind.offsetWidth}
+function sgMove(c,ind,g){
+  if(!ind._g||REDUZ()){sgSnap(ind,g);return}
+  const m=new DOMMatrix(getComputedStyle(ind).transform),b=ind._g,cw=b.w*(m.a||1);
+  sgSnap(ind,{x:m.e,y:m.f,w:cw,h:g.h});c.classList.add('sg-anim');
+  ind.style.transform=`translate(${g.x}px,${g.y}px) scale(${g.w/Math.max(1,cw)},1)`;ind._g=g;
+  ind._t=setTimeout(()=>{if(ind._g===g){sgSnap(ind,g);c.classList.add('sg-anim')}},300)}
+function sgVisivel(c,on,suave){
+  if(c.scrollWidth<=c.clientWidth+1)return;const pad=12,l=on.offsetLeft,r=l+on.offsetWidth,b=suave&&!REDUZ()?'smooth':'auto';
+  if(l<c.scrollLeft+pad)c.scrollTo({left:Math.max(0,l-pad),behavior:b});else if(r>c.scrollLeft+c.clientWidth-pad)c.scrollTo({left:r-c.clientWidth+pad,behavior:b})}
+function sgSync(c,anima){
+  if(!c.isConnected)return;
+  let ind=c.querySelector(':scope>.sg-ind');if(!ind){ind=document.createElement('i');ind.className='sg-ind';ind.setAttribute('aria-hidden','true');c.prepend(ind)}
+  sgObserva(c);
+  const on=c.querySelector(':scope>[aria-pressed="true"]'),g=on&&c.offsetWidth>0?sgGeo(c,on):null;
+  if(!g){c.classList.remove('sg-pronto');c._sgv=false;ind._g=null;return}
+  if(!c._sgv){
+    const m=c.dataset.sgk&&SGMEM[c.dataset.sgk];
+    if(m&&Date.now()-m.t<900&&!REDUZ()&&m.w>0){sgSnap(ind,m);c.classList.add('sg-pronto');c._sgv=true;sgMove(c,ind,g)}
+    else{sgSnap(ind,g);c.classList.add('sg-pronto');c._sgv=true;requestAnimationFrame(()=>c.classList.add('sg-anim'))}
+  }else if(anima)sgMove(c,ind,g);else{sgSnap(ind,g);c.classList.add('sg-anim')}
+  c._sgc=sgChave(c,on);if(c.dataset.sgk)SGMEM[c.dataset.sgk]={...g,t:Date.now()};
+  if(anima||!c._sgr){sgVisivel(c,on,anima);c._sgr=true}}
+const sgRO=typeof ResizeObserver==='function'?new ResizeObserver(es=>{for(const e of es){const c=e.target.classList?.contains('sgi')?e.target:e.target.parentNode;if(c?.classList?.contains('sgi'))SGF.add(c)}sgAgenda()}):null;
+function sgObserva(c){if(!sgRO||c._sgo)return;c._sgo=true;sgRO.observe(c);[...c.children].forEach(x=>{if(!x.classList.contains('sg-ind'))sgRO.observe(x)})}
+function sgAgenda(){if(SGRaf)return;SGRaf=requestAnimationFrame(()=>{SGRaf=0;const l=[...SGF];SGF.clear();
+  for(const c of l){if(!c.isConnected)continue;
+    if(!c._sgi){c._sgi=true;c._sgp=false;sgSync(c,false);continue}
+    if(c._sgp){c._sgp=false;sgSync(c,true);continue}
+    // mudança de tamanho (rotação, fonte, aba que ficou visível): realinha sem animar
+    const on=c.querySelector(':scope>[aria-pressed="true"]');if(on&&c._sgv&&c._sgc===sgChave(c,on))continue;
+    sgSync(c,false)}})}
+function sgIniciar(){
+  const quais=n=>{if(n.nodeType!==1||n.classList.contains('sg-ind'))return[];return[...(n.matches('.sgi')?[n]:[]),...n.querySelectorAll('.sgi')]};
+  new MutationObserver(ms=>{let t=false;for(const m of ms){
+    if(m.type==='attributes'){const c=m.target.parentNode;if(c?.classList?.contains('sgi')){SGF.add(c);c._sgp=true;t=true}}
+    else for(const n of m.addedNodes)for(const c of quais(n)){SGF.add(c);t=true}}
+    if(t)sgAgenda()}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed']});
+  document.querySelectorAll('.sgi').forEach(c=>SGF.add(c));sgAgenda();
+  const todos=()=>{document.querySelectorAll('.sgi').forEach(c=>{c._sgi=true;sgSync(c,false)})};
+  try{document.fonts?.ready?.then(todos);document.fonts?.addEventListener?.('loadingdone',todos)}catch(e){}
+  addEventListener('resize',todos)}
+
 let folhaAt=null;
 // Folha que sobe de baixo (também será usada pelo cardio). abrirFolha({titulo,html,aoFechar}) → {el,fechar}
 function abrirFolha(o){
@@ -2265,7 +2390,7 @@ function cdTile(de){
 function cdDepois(de){if(rota==='inicio')cdTile(de);else if(rota==='evolucao'&&evoTab==='cardio')vEvo()}
 function cdFormHtml(){
   const f=cdF,ed=f.idx!=null?S.cardio[f.idx]:null,v=x=>x==null?'':esc(tx(x));
-  return`<div class="seg cd-tipos" role="group" aria-label="Tipo" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 0 16px">${CD_TIPOS.map(k=>`<button data-a="cdtipo" data-k="${k}" aria-pressed="${f.tipo===k}">${CD_NOME[k]}</button>`).join('')}</div>
+  return`<div class="seg sgi cd-tipos" data-sgk="cdtipo" role="group" aria-label="Tipo" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 0 16px">${CD_TIPOS.map(k=>`<button data-a="cdtipo" data-k="${k}" aria-pressed="${f.tipo===k}">${CD_NOME[k]}</button>`).join('')}</div>
   <div class="cd-vel"><span class="tl-l">Velocidade média</span><div class="ag-big"><span id="cd-v">—</span><small>km/h</small></div></div>
   <div class="cp-in cd-in"><label class="field">Tempo (min)<input id="cd-min" inputmode="decimal" autocomplete="off" value="${v(ed?.min)}"></label>
    <label class="field">Km<input id="cd-km" inputmode="decimal" autocomplete="off" value="${v(ed?.km)}"></label>
@@ -2273,7 +2398,7 @@ function cdFormHtml(){
   <p class="cd-est" id="cd-est"></p>
   <button class="btn sm ghost cd-mb" data-a="cdmais" aria-expanded="${f.mais}">Mais detalhes</button>
   <div class="cd-mais${f.mais?' on':''}" id="cd-mais" ${f.mais?'':'hidden'}><div class="cp-in cp-metas"><label class="field">Inclinação (%)<input id="cd-incl" inputmode="decimal" autocomplete="off" value="${v(ed?.incl)}"></label>
-   <div class="field"><span>Dia</span><div class="seg" role="group" aria-label="Dia" style="margin-top:0;grid-template-columns:repeat(${f.dia==='outro'?3:2},minmax(0,1fr))">${[['hoje','Hoje'],['ontem','Ontem'],...(f.dia==='outro'?[['outro',esc(fmtD(ed.d))]]:[])].map(([k,l])=>`<button data-a="cddia" data-k="${k}" aria-pressed="${f.dia===k}">${l}</button>`).join('')}</div></div></div></div>
+   <div class="field"><span>Dia</span><div class="seg sgi" data-sgk="cddia" role="group" aria-label="Dia" style="margin-top:0;grid-template-columns:repeat(${f.dia==='outro'?3:2},minmax(0,1fr))">${[['hoje','Hoje'],['ontem','Ontem'],...(f.dia==='outro'?[['outro',esc(fmtD(ed.d))]]:[])].map(([k,l])=>`<button data-a="cddia" data-k="${k}" aria-pressed="${f.dia===k}">${l}</button>`).join('')}</div></div></div></div>
   <button class="btn hot wide cd-save" data-a="cdsalvar">${ed?'Salvar alterações':'Salvar cardio'}</button>`}
 function cdAtualiza(pulso){
   const g=id=>document.getElementById(id);if(!cdF||!g('cd-v'))return;
@@ -2431,7 +2556,7 @@ function ptSomar(){
   if(p.erro){er.textContent=p.erro;inp.focus();return}
   er.textContent='';const r=alAvulso(ptSt(),p.v,new Date());if(!r)return;
   ptGrava(r);inp.value='';ptFlutua(el.querySelector('#pt-som'),'+'+alFmt(r.reg.prot)+' g');
-  if(!ptAtualiza(false,true))onbHaptic();ptHojeRefresh()}
+  if(!ptAtualiza(false,true))onbHaptic();ptHojeRefresh();feitoBtn(el.querySelector('#pt-som'),'Somado')}
 function ptSugAdd(nome){
   const s=AL_SUG.find(x=>x[0]===nome);if(!s||ptAdd.has(nome))return;
   S.alimentos=[...S.alimentos,{id:alNovoId(alUsados(S.alimentos)),nome:s[0],prot:s[1],kcal:null,usos:0}];lsSet('alimentos',S.alimentos);ptAdd.add(nome);onbHaptic();
@@ -2482,7 +2607,7 @@ function cardioHtml(){
    <section class="card panel sec"><h3>Minutos por semana</h3>${cdGrafico()}</section>`;
   const nKm=t=>cdVelSerie(l,t,9999).length,com=CD_TIPOS.filter(t=>nKm(t)>=3);
   if(com.length){const t=CD_TIPOS.includes(cdVT)?cdVT:com.includes(cdTipoPadrao())?cdTipoPadrao():com[0],ser=cdVelSerie(l,t,20);
-    h+=`<section class="card panel sec"><h3>Velocidade média</h3><div class="scroll" style="margin:8px 0 4px">${CD_TIPOS.map(k=>`<button class="chip" data-a="cdvt" data-k="${k}" aria-pressed="${k===t}">${CD_NOME[k]}</button>`).join('')}</div>
+    h+=`<section class="card panel sec"><h3>Velocidade média</h3><div class="scroll sgi" data-sgk="cdvt" style="margin:8px 0 4px">${CD_TIPOS.map(k=>`<button class="chip" data-a="cdvt" data-k="${k}" aria-pressed="${k===t}">${CD_NOME[k]}</button>`).join('')}</div>
      ${ser.length>=3?linha(ser.map(x=>({x:x.d,y:Math.round(x.v*10)/10})),'km/h'):'<p class="mut">Menos de 3 sessões com km</p>'}</section>`}
   const rc=cdRecordes(l),sel=[];
   if(rc.km)sel.push(['Maior distância',fmtN(rc.km.v)+' km']);if(rc.vel)sel.push(['Maior velocidade',cdFmtVel(rc.vel.v)+' km/h']);if(rc.lon)sel.push(['Sessão mais longa',fmtN(rc.lon.v)+' min']);
@@ -2608,7 +2733,7 @@ function abrirGrafEx(id){
 function vEvo(){
   const tabs=[['geral','Visão geral'],['cargas','Cargas e recordes'],['corpo','Corpo'],['cardio','Cardio'],['historico','Histórico']];
   let h=`<header class="hd"><div><h1>Evolução</h1></div></header>
-  <div class="scroll" style="margin-bottom:20px">${tabs.map(([k,l])=>`<button class="chip" data-a="tab" data-k="${k}" aria-pressed="${evoTab===k}">${l}</button>`).join('')}</div>`;
+  <div class="scroll sgi" data-sgk="evotab" style="margin-bottom:20px">${tabs.map(([k,l])=>`<button class="chip" data-a="tab" data-k="${k}" aria-pressed="${evoTab===k}">${l}</button>`).join('')}</div>`;
   if(evoTab==='geral'){
     const w=porSemana(8),meta=S.meta||3,mx=Math.max(1,...w.map(x=>x.q),meta);
     const lim=new Date();lim.setDate(lim.getDate()-30);const pg={};
@@ -2629,7 +2754,7 @@ function vEvo(){
     const M={max:['Maior carga','kg',x=>x.max],e1:['1RM estimado','kg',x=>x.e1],vol:['Volume','kg',x=>x.vol]};
     if(feitos.length)h+=gxSecaoHtml();
     h+=feitos.length?`<section class="card panel sec"><div class="hd"><div class="field" style="flex:1;min-width:220px"><select id="exsel" aria-label="Exercício">${feitos.map(id=>`<option value="${esc(id)}" ${id===exSel?'selected':''}>${esc(EXM[id].n)}</option>`).join('')}</select></div>
-     <div class="scroll">${Object.entries(M).map(([k,[l]])=>`<button class="chip" data-a="metr" data-k="${k}" aria-pressed="${metr===k}">${l}</button>`).join('')}</div></div>
+     <div class="scroll sgi" data-sgk="metr">${Object.entries(M).map(([k,[l]])=>`<button class="chip" data-a="metr" data-k="${k}" aria-pressed="${metr===k}">${l}</button>`).join('')}</div></div>
      ${pr?`<div class="prc"><div><span>Maior carga</span><b>${fmtN(pr.kg)} kg</b></div><div><span>1RM estimado</span><b>${emTempo(exSel)?'–':fmtN(pr.e1)+' kg'}</b></div><div><span>${emTempo(exSel)?'Maior tempo (s)':'Mais repetições'}</span><b>${fmtN(pr.reps)}</b></div></div>`:''}
      ${linha(he.map(x=>({x:x.data,y:M[metr][2](x),l:[[M[metr][0],fmtN(M[metr][2](x))+' kg'],['Reps',fmtN(x.rm)]]})),M[metr][1])}
      ${he.length?`<div style="overflow-x:auto;margin-top:16px"><table class="tb" style="min-width:460px"><thead><tr><th style="white-space:nowrap">Data</th><th>Séries</th><th>Maior carga</th><th>1RM est.</th></tr></thead><tbody>${[...he].reverse().slice(0,10).map(x=>`<tr><td style="white-space:nowrap">${esc(fmtD(x.data))}</td><td>${x.it.series.filter(work).map(s=>esc(s.kg||0)+'×'+esc(s.reps)).join(' · ')}</td><td>${fmtN(x.max)} kg</td><td>${fmtN(x.e1)} kg</td></tr>`).join('')}</tbody></table></div>`:''}
@@ -2641,7 +2766,7 @@ function vEvo(){
     const comV=med.filter(m=>num(m[medSel])!=null),dif=comV.length>1?num(comV.at(-1)[medSel])-num(comV[0][medSel]):null;
     h+=corpoHtml();
     h+=`<section class="card panel sec" id="cp-med"><div class="hd"><div><h3>Medidas corporais</h3>${dif!=null?`<span class="mut" style="font-size:14px">${dif>0?'+':''}${fmtN(dif)} desde ${esc(fmtD(comV[0].data))}</span>`:''}</div><button class="btn sm hot" data-a="novamedida">${ICON.plus} Registrar medidas</button></div>
-     <div class="scroll" style="margin-bottom:12px">${CAMPOS.map(([k,l])=>`<button class="chip" data-a="msel" data-k="${k}" aria-pressed="${k===medSel}">${l}</button>`).join('')}</div>
+     <div class="scroll sgi" data-sgk="msel" style="margin-bottom:12px">${CAMPOS.map(([k,l])=>`<button class="chip" data-a="msel" data-k="${k}" aria-pressed="${k===medSel}">${l}</button>`).join('')}</div>
      ${linha(comV.map(m=>({x:m.data,y:num(m[medSel])})),medSel==='peso'?'kg':medSel==='gordura'?'%':'cm')}
      ${med.length?`<table class="tb stack" style="margin-top:16px"><thead><tr><th>Data</th>${CAMPOS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${[...med].reverse().map(m=>`<tr><td>${esc(fmtD(m.data))}</td>${CAMPOS.map(([k])=>`<td>${m[k]!=null&&m[k]!==''?esc(fmtN(num(m[k]))):''}</td>`).join('')}<td><button class="ib" data-a="delmed" data-id="${esc(m.id)}" aria-label="Apagar registro">${ICON.del}</button></td></tr>`).join('')}</tbody></table>`:''}
     </section>`;
@@ -2884,10 +3009,10 @@ function vAjustes(){
    <label class="field">Meta de proteína (g)<input id="cfg-mprot" inputmode="decimal" autocomplete="off" value="${esc(tx(metaProt()))}"></label>
    <label class="field">Meta de calorias (kcal), opcional<input id="cfg-mkcal" inputmode="decimal" autocomplete="off" value="${esc(tx(metaKcal()))}"></label></div>
    <p class="tl-l" style="margin:16px 0 8px">Objetivo</p>
-   <div class="opts" role="group" aria-label="Objetivo">${[['massa','Ganhar massa'],['gordura','Perder gordura'],['recomp','Os dois']].map(([k,l])=>`<button class="chip" data-obj="${k}" aria-pressed="${S.cfg.objetivo===k}">${l}</button>`).join('')}</div>
+   <div class="opts sgi" data-sgk="obj" role="group" aria-label="Objetivo">${[['massa','Ganhar massa'],['gordura','Perder gordura'],['recomp','Os dois']].map(([k,l])=>`<button class="chip" data-obj="${k}" aria-pressed="${S.cfg.objetivo===k}">${l}</button>`).join('')}</div>
    <button class="btn ghost wide" style="margin-top:16px" data-a="refazer">Refazer configuração inicial</button></section>
   <section class="card panel" id="sec-aparencia"><h3 style="margin-bottom:12px">Aparência</h3>
-   <div class="seg" role="group" aria-label="Aparência" style="margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))">${[['claro','Claro'],['escuro','Escuro'],['auto','Seguir o celular']].map(([k,l])=>`<button data-a="tema" data-k="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join('')}</div></section>
+   <div class="seg sgi" data-sgk="tema" role="group" aria-label="Aparência" style="margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))">${[['claro','Claro'],['escuro','Escuro'],['auto','Seguir o celular']].map(([k,l])=>`<button data-a="tema" data-k="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join('')}</div></section>
   </div>
   <p class="ajg">Treino</p>
   <div class="tools2">
@@ -2898,7 +3023,7 @@ function vAjustes(){
    <section class="card panel" id="sec-cardio"><h3 style="margin-bottom:12px">Cardio</h3>
    <div class="cp-in cp-metas"><label class="field">Meta semanal (min)<input id="cd-meta" inputmode="numeric" autocomplete="off" value="${cdMeta()}"></label></div>
    <p class="tl-l" style="margin:16px 0 8px">Tipo padrão</p>
-   <div class="opts" role="group" aria-label="Tipo padrão">${CD_TIPOS.map(k=>`<button class="chip" data-cdtp="${k}" aria-pressed="${cdTipoPadrao()===k}">${CD_NOME[k]}</button>`).join('')}</div></section>
+   <div class="opts sgi" data-sgk="cdtp" role="group" aria-label="Tipo padrão">${CD_TIPOS.map(k=>`<button class="chip" data-cdtp="${k}" aria-pressed="${cdTipoPadrao()===k}">${CD_NOME[k]}</button>`).join('')}</div></section>
    <section class="card panel"><h3 style="margin-bottom:8px">Aumento de carga por aparelho</h3><p class="mut" style="font-size:14px;margin:0 0 8px">Quanto a carga sobe quando você bate o topo das repetições em todas as séries. É também o passo do botão − e + no treino.</p>
    <div class="incg">${[...new Set([...Object.keys(INC_PADRAO),...EX.map(e=>e.e).filter(Boolean)])].map(e=>`<label class="sw"><span><b>${esc(e)}</b></span><span class="row" style="gap:8px;flex-wrap:nowrap"><input class="inc" data-inc="${esc(e)}" inputmode="decimal" value="${esc(fmtN(incE(e)))}" aria-label="Aumento de carga para ${esc(e)}, em kg"> kg</span></label>`).join('')}</div>
    <button class="btn sm ghost" style="margin-top:8px" data-a="incpadrao">Voltar aos valores padrão</button></section>
@@ -2907,7 +3032,7 @@ function vAjustes(){
   <p class="ajg">Notificações e lembretes</p>
   <div class="tools2">
    ${NATIVO?`<section class="card panel"><h3 style="margin-bottom:8px">Avisos do treino</h3>
-<div class="sw"><span><b>Vibração com a tela bloqueada</b><small id="bloq-st">Verificando…</small></span><span id="bloq-bt"></span></div><div class="sw" style="display:block"><span><b>Vibração do descanso</b><small>Normal (1,6 s) · Forte (2,1 s) · Bem forte (3,1 s)</small></span><div class="seg" id="vib-seg" role="group" aria-label="Vibração do descanso" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))">${[['normal','Normal'],['forte','Forte'],['mforte','Bem forte']].map(([k,l])=>`<button data-a="vibint" data-k="${k}" aria-pressed="${vibKey(S.cfg)===k}">${l}</button>`).join('')}</div></div>
+<div class="sw"><span><b>Vibração com a tela bloqueada</b><small id="bloq-st">Verificando…</small></span><span id="bloq-bt"></span></div><div class="sw" style="display:block"><span><b>Vibração do descanso</b><small>Normal (1,6 s) · Forte (2,1 s) · Bem forte (3,1 s)</small></span><div class="seg sgi" data-sgk="vib" id="vib-seg" role="group" aria-label="Vibração do descanso" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))">${[['normal','Normal'],['forte','Forte'],['mforte','Bem forte']].map(([k,l])=>`<button data-a="vibint" data-k="${k}" aria-pressed="${vibKey(S.cfg)===k}">${l}</button>`).join('')}</div></div>
     <label class="sw"><span><b>Notificação do treino</b><small>Mostra o treino e o descanso na tela bloqueada, com botões.</small></span><input type="checkbox" id="cfg-notifTreino" data-cfg="notifTreino" ${S.cfg.notifTreino!==false?'checked':''}></label>
     <label class="sw"><span><b>Repetir aviso se eu não responder</b><small>Um segundo aviso 20 segundos depois do fim do descanso.</small></span><input type="checkbox" id="cfg-vibRepetir" data-cfg="vibRepetir" ${S.cfg.vibRepetir?'checked':''}></label>
    </section>`:''}
@@ -2918,7 +3043,7 @@ function vAjustes(){
    <div class="cp-in cp-metas" style="margin-top:4px"><label class="field">Horário inicial<input type="time" id="ag-ini" value="${esc(agJanela(S.cfg).i===agHm(S.cfg.aguaIni)?S.cfg.aguaIni:'08:00')}"></label>
    <label class="field">Horário final<input type="time" id="ag-fim" value="${esc(agJanela(S.cfg).f===agHm(S.cfg.aguaFim)?S.cfg.aguaFim:'20:00')}"></label></div>
    <p class="tl-l" style="margin:16px 0 8px">Intervalo</p>
-   <div class="opts" role="group" aria-label="Intervalo dos avisos">${[60,90,120,180].map(n=>`<button class="chip" data-agint="${n}" aria-pressed="${agInt(S.cfg)===n}">${n} min</button>`).join('')}</div>
+   <div class="opts sgi" data-sgk="agint" role="group" aria-label="Intervalo dos avisos">${[60,90,120,180].map(n=>`<button class="chip" data-agint="${n}" aria-pressed="${agInt(S.cfg)===n}">${n} min</button>`).join('')}</div>
    ${NATIVO?`<div class="sw"><span><b>Avisos com a tela bloqueada</b><small id="ag-st">Verificando…</small></span><span id="ag-bt"></span></div>`:''}</section>
    <section class="card panel">
     <label class="sw"><span><b>Lembrete de backup</b><small>Avisa no celular a cada 7 dias sem backup.</small></span><input type="checkbox" id="bk-av" ${bkLigado(S.cfg)?'checked':''}></label>
@@ -3085,10 +3210,10 @@ document.addEventListener('click',ev=>{
    abre:()=>{S.atual.aberto=b.dataset.keep?i:(S.atual.aberto===i?-1:i);salvarAtual();vTreino();document.getElementById('wx-'+i)?.scrollIntoView({block:'nearest',behavior:'smooth'})},
    ok:()=>{const it=S.atual.itens[i],k=+b.dataset.k,s=it.series[k];
      const kgi=$(`#s-${i}-${k}-kg`),ri=$(`#s-${i}-${k}-reps`);if(kgi)s.kg=kgi.value;if(ri)s.reps=ri.value;
-     marcar(i,k,!s.ok)},
+     const on=!s.ok;marcar(i,k,on);microMarca(i,k,on)},
    feito:()=>{const it=S.atual.itens[i],k=+b.dataset.k,s=it.series[k];
      const kgi=$('#pn-kg'),ri=$('#pn-reps');if(kgi)s.kg=kgi.value;if(ri)s.reps=ri.value;
-     marcar(i,k,true);const ab=S.atual.aberto;requestAnimationFrame(()=>(document.getElementById('pn-'+ab)||document.getElementById('wx-'+ab))?.scrollIntoView({block:'center',behavior:'smooth'}))},
+     marcar(i,k,true);microMarca(i,k,true);const ab=S.atual.aberto;requestAnimationFrame(()=>(document.getElementById('pn-'+ab)||document.getElementById('wx-'+ab))?.scrollIntoView({block:'center',behavior:'smooth'}))},
    pm:()=>{const it=S.atual.itens[i],k=+b.dataset.k,s=it.series[k],f=b.dataset.f,o=+b.dataset.o;
      if(f==='kg')s.kg=kgS(Math.max(0,(num(s.kg)||0)+o*incr(it.ex)));else s.reps=String(Math.max(0,(num(s.reps)||0)+o));
      salvarAtual();[`#pn-${f}`,`#s-${i}-${k}-${f}`].forEach(q=>{const t=$(q);if(t)t.value=s[f]});bigPn()},
@@ -3106,8 +3231,8 @@ document.addEventListener('click',ev=>{
    twabrir:()=>twAbrir(i),twpick:()=>{if(TW){TW.novo=b.dataset.ex;twEmpilha('conf')}},twtodos:()=>twEmpilha('busca'),twok:twOk,twvolta:()=>history.back(),tworig:()=>twOrig(i),twdesf:twDesf,
    twfim:()=>{const u=twFim(i);if(!u)return;u.t='fim';twDepois();twSnack('Deixado para o fim da fila',u)},
    addextr:()=>picker(id=>{S.atual.itens.push(montarItem(itemDe(id)));S.atual.aberto=S.atual.itens.length-1;salvarAtual();vTreino()}),
-   r15:()=>{rest.fim=Math.max(rest.fim,Date.now())+15000;rest.tot=Math.max(rest.tot,Math.round((rest.fim-Date.now())/1000));rest.fim0=false;rest.b10=false;sincRep()},
-   r15m:()=>{rest.fim=Math.max(Date.now(),rest.fim-15000);sincRep()},
+   r15:()=>{rest.fim=Math.max(rest.fim,Date.now())+15000;rest.tot=Math.max(rest.tot,Math.round((rest.fim-Date.now())/1000));rest.fim0=false;rest.b10=false;restDraw();sincRep()},
+   r15m:()=>{rest.fim=Math.max(Date.now(),rest.fim-15000);restDraw();sincRep()},
    rpula:fimDescanso,
    compnao:()=>{compFechado=true;completo()},
    liberar:liberar,
@@ -3160,7 +3285,7 @@ document.addEventListener('click',ev=>{
 window.FORJA_T={ntDados,ntAplica,nt:()=>({ntSeq,ntRep,ntRepFim,ntHora,ntPronto}),twEquiv,twTrocar,twDesfazTroca,twFim,twDesfazFim,twFichaItem,restInfo,rest:()=>rest,S,metaHoje,histEx,recordes,incr,exm:()=>EXM,vEvo:()=>vEvo()};
 async function start(){
   try{if(Array.isArray(window.FORJA_EX))BASE=window.FORJA_EX;else{const r=await fetch('exercicios.json');BASE=await r.json()}}catch(e){$('#view').innerHTML='<p>Não foi possível carregar os exercícios. Recarregue a página.</p>';return}
-  registrar();S.cfg.incrementos={...INC_PADRAO,...(S.cfg.incrementos||{})};window.forjaTema?.(temaAtual());migrarPesos();rodarMigDesenv();bkBase();verificarOnb();render();conectar();ligarNotif();
+  registrar();S.cfg.incrementos={...INC_PADRAO,...(S.cfg.incrementos||{})};window.forjaTema?.(temaAtual());migrarPesos();rodarMigDesenv();bkBase();verificarOnb();render();conectar();ligarNotif();sgIniciar();
 }
 start();
 }
